@@ -1,0 +1,17 @@
+## kind nodes
+NAME                STATUS   ROLES           AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                         KERNEL-VERSION                     CONTAINER-RUNTIME
+adp-control-plane   Ready    control-plane   5m29s   v1.31.2   172.21.0.2    <none>        Debian GNU/Linux 12 (bookworm)   6.6.87.2-microsoft-standard-WSL2   containerd://1.7.18
+## argo cd application
+Synced c1597d274f80feef4adba4ee507942b7590d288e Healthy
+## delivery namespace
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES               SELECTOR
+deployment.apps/delivery-api   2/2     2            2           8s    api          delivery-api:local   app=delivery-api
+
+NAME                               READY   STATUS    RESTARTS   AGE   IP            NODE                NOMINATED NODE   READINESS GATES
+pod/delivery-api-9df47878d-2gj4m   1/1     Running   0          8s    10.244.0.12   adp-control-plane   <none>           <none>
+pod/delivery-api-9df47878d-m4ffk   1/1     Running   0          8s    10.244.0.13   adp-control-plane   <none>           <none>
+
+NAME                   TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE   SELECTOR
+service/delivery-api   ClusterIP   10.96.157.145   <none>        80/TCP    8s    app=delivery-api
+## healthz from inside the pod
+{"status":"ok"}

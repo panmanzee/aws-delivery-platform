@@ -44,6 +44,7 @@ flowchart LR
 ```bash
 bash scripts/verify-all.sh        # lint, tests, image, smoke, Trivy, promtool, LocalStack apply
 bash scripts/localstack-apply.sh  # only the Terraform part
+bash scripts/kind-argocd.sh       # kind + Argo CD (after verify-all built the image)
 ```
 Needs docker, terraform >= 1.6, aws cli.
 
@@ -59,7 +60,7 @@ Needs docker, terraform >= 1.6, aws cli.
 | S3 backend + DynamoDB lock | emulated but behaves like the real thing (state is stored and locked) |
 | ECR, ALB | written, not applied (LocalStack Pro); `terraform validate` only |
 | OIDC deploy workflow | written, never run (no AWS account) |
-| k8s + Argo CD | manifests only, not applied yet |
+| k8s + Argo CD | real: kind cluster on WSL, Argo CD 2.13 synced `k8s/base` from this GitHub repo (Synced/Healthy, 2/2 pods) |
 
 ## Evidence
 Raw output in [`docs/evidence/`](docs/evidence), not edited. Run on WSL Ubuntu (docker, terraform, LocalStack 3.8) on 2026-12-04.
@@ -75,11 +76,13 @@ Raw output in [`docs/evidence/`](docs/evidence), not edited. Run on WSL Ubuntu (
 | bootstrap apply | `bootstrap-apply.txt` | 5 added (bucket, versioning, SSE, public block, lock table) |
 | main apply | `init.txt`, `apply.txt` | S3 backend on LocalStack, 23 added |
 | AWS CLI check | `awslocal-verify.txt` | VPC, 4 subnets in 2 AZ, IGW, 2 instances in private subnets, SGs, IAM roles, OIDC provider, state object in S3, lock table ACTIVE |
+| kind + Argo CD | `kind-argocd.txt` | app Synced at commit c1597d2, Healthy, `/healthz` ok inside pod |
 | plan after apply | `plan-after-apply.txt` | exit 2: LocalStack does not return `metadata_options` (IMDSv2) on EC2, so Terraform sees drift each time. Emulator gap, not a code change |
 
 CI (GitHub Actions, `ci.yml`) runs the same checks plus the LocalStack apply as a service container; see the Actions tab.
 
 ## Not done yet
 - `infra/envs/aws` (real-AWS env with budget alarm) and a short real demo.
-- kind + Argo CD sync on a local cluster; live Prometheus scrape and a live incident drill.
+- Live Prometheus scrape of the pods and a live incident drill (rules are only unit-tested).
+- Image in kind is side-loaded (`kind load`), not pulled from a registry.
 - Push the image to a registry from CI.
