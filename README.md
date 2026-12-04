@@ -62,7 +62,22 @@ Needs docker, terraform >= 1.6, aws cli.
 | k8s + Argo CD | manifests only, not applied yet |
 
 ## Evidence
-See [`docs/evidence/`](docs/evidence) (raw output, not edited) and the CI runs in the Actions tab.
+Raw output in [`docs/evidence/`](docs/evidence), not edited. Run on WSL Ubuntu (docker, terraform, LocalStack 3.8) on 2026-12-04.
+
+| Check | File | Result |
+|---|---|---|
+| ruff + pytest | `ruff.txt`, `pytest.txt` | clean, 2 passed |
+| image build + smoke | `docker-build.txt`, `smoke.txt` | user 10001, `/healthz` ok, counter in `/metrics` |
+| Trivy, first scan | `trivy-before-fix.txt` | 3 HIGH in starlette 0.41.3 (via fastapi 0.115) + openssl HIGHs |
+| Trivy, after fix | `trivy.txt` | 0 HIGH/CRITICAL (fastapi 0.165.1, `apt-get upgrade` in image) |
+| promtool | `promtool.txt` | 3 rule tests pass, 4 rules valid |
+| terraform fmt / validate | `tf-fmt.txt`, `tf-validate.txt` | ok |
+| bootstrap apply | `bootstrap-apply.txt` | 5 added (bucket, versioning, SSE, public block, lock table) |
+| main apply | `init.txt`, `apply.txt` | S3 backend on LocalStack, 23 added |
+| AWS CLI check | `awslocal-verify.txt` | VPC, 4 subnets in 2 AZ, IGW, 2 instances in private subnets, SGs, IAM roles, OIDC provider, state object in S3, lock table ACTIVE |
+| plan after apply | `plan-after-apply.txt` | exit 2: LocalStack does not return `metadata_options` (IMDSv2) on EC2, so Terraform sees drift each time. Emulator gap, not a code change |
+
+CI (GitHub Actions, `ci.yml`) runs the same checks plus the LocalStack apply as a service container; see the Actions tab.
 
 ## Not done yet
 - `infra/envs/aws` (real-AWS env with budget alarm) and a short real demo.
