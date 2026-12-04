@@ -599,56 +599,56 @@ Changes to Outputs:
     ]
   + vpc_id          = (known after apply)
 module.github_oidc.aws_iam_openid_connect_provider.github: Creating...
-module.vpc.aws_vpc.this: Creating...
 module.compute.aws_iam_role.app: Creating...
+module.vpc.aws_vpc.this: Creating...
 module.github_oidc.aws_iam_openid_connect_provider.github: Creation complete after 1s [id=arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com]
 module.github_oidc.aws_iam_role.deploy: Creating...
 module.compute.aws_iam_role.app: Creation complete after 1s [id=adp-ec2]
 module.compute.aws_iam_role_policy_attachment.ecr_read: Creating...
-module.compute.aws_iam_role_policy_attachment.ssm: Creating...
 module.compute.aws_iam_instance_profile.app: Creating...
 module.github_oidc.aws_iam_role.deploy: Creation complete after 0s [id=adp-github-deploy]
+module.compute.aws_iam_role_policy_attachment.ssm: Creating...
 module.github_oidc.aws_iam_role_policy.deploy: Creating...
-module.compute.aws_iam_role_policy_attachment.ssm: Creation complete after 0s [id=adp-ec2-20261204141223128300000001]
-module.compute.aws_iam_role_policy_attachment.ecr_read: Creation complete after 0s [id=adp-ec2-20261204141223131500000002]
+module.compute.aws_iam_role_policy_attachment.ecr_read: Creation complete after 0s [id=adp-ec2-20261204141727049400000001]
+module.compute.aws_iam_role_policy_attachment.ssm: Creation complete after 0s [id=adp-ec2-20261204141727049600000002]
 module.github_oidc.aws_iam_role_policy.deploy: Creation complete after 0s [id=adp-github-deploy:ecr-push]
 module.compute.aws_iam_instance_profile.app: Creation complete after 5s [id=adp-ec2]
 module.vpc.aws_vpc.this: Still creating... [10s elapsed]
-module.vpc.aws_vpc.this: Creation complete after 12s [id=vpc-d75e5689]
+module.vpc.aws_vpc.this: Creation complete after 12s [id=vpc-5174db02]
 module.vpc.aws_internet_gateway.this: Creating...
-module.vpc.aws_subnet.private[0]: Creating...
 module.vpc.aws_subnet.public[1]: Creating...
 module.vpc.aws_subnet.public[0]: Creating...
 module.vpc.aws_subnet.private[1]: Creating...
+module.vpc.aws_subnet.private[0]: Creating...
 module.compute.aws_security_group.alb: Creating...
-module.vpc.aws_subnet.private[1]: Creation complete after 0s [id=subnet-691caf61]
-module.vpc.aws_internet_gateway.this: Creation complete after 0s [id=igw-9862343f]
-module.vpc.aws_subnet.private[0]: Creation complete after 0s [id=subnet-c129b582]
+module.vpc.aws_subnet.private[0]: Creation complete after 0s [id=subnet-690c1352]
+module.vpc.aws_subnet.private[1]: Creation complete after 0s [id=subnet-e5d9fafa]
+module.vpc.aws_internet_gateway.this: Creation complete after 0s [id=igw-084a0711]
 module.vpc.aws_route_table.public: Creating...
-module.vpc.aws_route_table.public: Creation complete after 1s [id=rtb-d199c55b]
-module.compute.aws_security_group.alb: Creation complete after 1s [id=sg-c612082943bc77a97]
+module.vpc.aws_route_table.public: Creation complete after 1s [id=rtb-48ce5f31]
+module.compute.aws_security_group.alb: Creation complete after 1s [id=sg-467c2689b9348fadf]
 module.compute.aws_security_group.app: Creating...
-module.compute.aws_security_group.app: Creation complete after 0s [id=sg-6281cbbb44de9a654]
+module.compute.aws_security_group.app: Creation complete after 0s [id=sg-6225c003be35e617c]
 module.compute.aws_instance.app[0]: Creating...
 module.compute.aws_instance.app[1]: Creating...
-module.vpc.aws_subnet.public[1]: Still creating... [10s elapsed]
 module.vpc.aws_subnet.public[0]: Still creating... [10s elapsed]
-module.vpc.aws_subnet.public[1]: Creation complete after 11s [id=subnet-5a7a80d4]
-module.vpc.aws_subnet.public[0]: Creation complete after 11s [id=subnet-ab5d64a8]
-module.vpc.aws_route_table_association.public[1]: Creating...
+module.vpc.aws_subnet.public[1]: Still creating... [10s elapsed]
+module.vpc.aws_subnet.public[0]: Creation complete after 10s [id=subnet-ff6646be]
+module.vpc.aws_subnet.public[1]: Creation complete after 10s [id=subnet-92908fb7]
 module.vpc.aws_route_table_association.public[0]: Creating...
+module.vpc.aws_route_table_association.public[1]: Creating...
 module.vpc.aws_route_table.private: Creating...
-module.vpc.aws_route_table_association.public[0]: Creation complete after 0s [id=rtbassoc-5766cc45]
-module.vpc.aws_route_table_association.public[1]: Creation complete after 0s [id=rtbassoc-8ab59f6b]
-module.vpc.aws_route_table.private: Creation complete after 0s [id=rtb-ee125103]
-module.vpc.aws_route_table_association.private[1]: Creating...
+module.vpc.aws_route_table_association.public[1]: Creation complete after 0s [id=rtbassoc-828517b2]
+module.vpc.aws_route_table_association.public[0]: Creation complete after 0s [id=rtbassoc-6cdb824d]
+module.vpc.aws_route_table.private: Creation complete after 0s [id=rtb-e4cf3ec1]
 module.vpc.aws_route_table_association.private[0]: Creating...
-module.vpc.aws_route_table_association.private[0]: Creation complete after 0s [id=rtbassoc-6fea7d66]
-module.vpc.aws_route_table_association.private[1]: Creation complete after 0s [id=rtbassoc-de0aa5d9]
+module.vpc.aws_route_table_association.private[1]: Creating...
+module.vpc.aws_route_table_association.private[1]: Creation complete after 1s [id=rtbassoc-deb7d8c1]
+module.vpc.aws_route_table_association.private[0]: Creation complete after 1s [id=rtbassoc-1cea21ff]
 module.compute.aws_instance.app[0]: Still creating... [10s elapsed]
 module.compute.aws_instance.app[1]: Still creating... [10s elapsed]
-module.compute.aws_instance.app[0]: Creation complete after 10s [id=i-70e9f6d8fe137463c]
-module.compute.aws_instance.app[1]: Creation complete after 10s [id=i-5cedd0a6a10bd240e]
+module.compute.aws_instance.app[1]: Creation complete after 10s [id=i-ca9b3aca4cafefd66]
+module.compute.aws_instance.app[0]: Creation complete after 10s [id=i-e1b0d70f6b4333fc9]
 
 Apply complete! Resources: 23 added, 0 changed, 0 destroyed.
 
@@ -656,15 +656,15 @@ Outputs:
 
 deploy_role_arn = "arn:aws:iam::000000000000:role/adp-github-deploy"
 instance_ids = [
-  "i-70e9f6d8fe137463c",
-  "i-5cedd0a6a10bd240e",
+  "i-e1b0d70f6b4333fc9",
+  "i-ca9b3aca4cafefd66",
 ]
 private_subnets = [
-  "subnet-c129b582",
-  "subnet-691caf61",
+  "subnet-690c1352",
+  "subnet-e5d9fafa",
 ]
 public_subnets = [
-  "subnet-ab5d64a8",
-  "subnet-5a7a80d4",
+  "subnet-ff6646be",
+  "subnet-92908fb7",
 ]
-vpc_id = "vpc-d75e5689"
+vpc_id = "vpc-5174db02"

@@ -1,3 +1,28 @@
+aws_dynamodb_table.lock: Refreshing state... [id=adp-tf-lock]
+aws_s3_bucket.state: Refreshing state... [id=adp-tfstate]
+aws_s3_bucket_versioning.state: Refreshing state... [id=adp-tfstate]
+aws_s3_bucket_public_access_block.state: Refreshing state... [id=adp-tfstate]
+aws_s3_bucket_server_side_encryption_configuration.state: Refreshing state... [id=adp-tfstate]
+
+Note: Objects have changed outside of Terraform
+
+Terraform detected the following changes made outside of Terraform since the
+last "terraform apply" which may have affected this plan:
+
+  # aws_s3_bucket.state has been deleted
+  - resource "aws_s3_bucket" "state" {
+      - id                          = "adp-tfstate" -> null
+        # (13 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+
+Unless you have made equivalent changes to your configuration, or ignored the
+relevant attributes using ignore_changes, the following plan may include
+actions to undo or respond to these changes.
+
+─────────────────────────────────────────────────────────────────────────────
 
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
@@ -105,20 +130,16 @@ Terraform will perform the following actions:
     }
 
 Plan: 5 to add, 0 to change, 0 to destroy.
-
-Changes to Outputs:
-  + lock_table   = "adp-tf-lock"
-  + state_bucket = "adp-tfstate"
 aws_dynamodb_table.lock: Creating...
 aws_s3_bucket.state: Creating...
-aws_s3_bucket.state: Creation complete after 1s [id=adp-tfstate]
+aws_s3_bucket.state: Creation complete after 0s [id=adp-tfstate]
 aws_s3_bucket_public_access_block.state: Creating...
-aws_s3_bucket_versioning.state: Creating...
 aws_s3_bucket_server_side_encryption_configuration.state: Creating...
+aws_s3_bucket_versioning.state: Creating...
 aws_s3_bucket_server_side_encryption_configuration.state: Creation complete after 0s [id=adp-tfstate]
 aws_s3_bucket_public_access_block.state: Creation complete after 0s [id=adp-tfstate]
-aws_s3_bucket_versioning.state: Creation complete after 1s [id=adp-tfstate]
-aws_dynamodb_table.lock: Creation complete after 3s [id=adp-tf-lock]
+aws_dynamodb_table.lock: Creation complete after 1s [id=adp-tf-lock]
+aws_s3_bucket_versioning.state: Creation complete after 2s [id=adp-tfstate]
 
 Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
 

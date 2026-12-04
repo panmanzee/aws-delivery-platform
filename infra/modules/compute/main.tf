@@ -89,7 +89,7 @@ resource "aws_instance" "app" {
     dnf install -y docker && systemctl enable --now docker
     docker run -d --restart always -p 8080:8080 ${var.image}
   EOT
-  tags = { Name = "${var.name}-app-${count.index}" }
+  tags      = { Name = "${var.name}-app-${count.index}" }
 }
 
 resource "aws_lb" "this" {

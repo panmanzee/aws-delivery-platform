@@ -1,0 +1,24 @@
+## vpcs
+vpc-5174db02	10.20.0.0/16
+## subnets
+subnet-ff6646be	10.20.0.0/24	ap-southeast-1a	True
+subnet-92908fb7	10.20.1.0/24	ap-southeast-1b	True
+subnet-690c1352	10.20.10.0/24	ap-southeast-1a	False
+subnet-e5d9fafa	10.20.11.0/24	ap-southeast-1b	False
+## igw
+igw-084a0711	vpc-5174db02
+## instances
+i-e1b0d70f6b4333fc9	subnet-690c1352	running	adp-app-0
+i-ca9b3aca4cafefd66	subnet-e5d9fafa	running	adp-app-1
+## security groups
+adp-alb	sg-467c2689b9348fadf
+adp-app	sg-6225c003be35e617c
+## iam roles
+adp-github-deploy	arn:aws:iam::000000000000:role/adp-github-deploy
+adp-ec2	arn:aws:iam::000000000000:role/adp-ec2
+## oidc providers
+OPENIDCONNECTPROVIDERLIST	arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com
+## state bucket
+2026-12-04 21:17:49      35444 envs/localstack/terraform.tfstate
+## lock table
+adp-tf-lock	ACTIVE	LockID
