@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# LocalStack up -> bootstrap state -> apply -> verify
+set -euo pipefail
+cd "$(dirname "$0")/.."
+EV=docs/evidence
+mkdir -p "$EV"
+export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=ap-southeast-1
+AWS="aws --endpoint-url http://localhost:4566"
+
+if [ -z "${CI:-}" ]; then
+  docker rm -f adp-localstack >/dev/null 2>&1 || true
+  docker run -d --name adp-localstack -p 4566:4566 localstack/localstack:3.8 >/dev/null
+fi
+for i in $(seq 1 60); do
+  curl -sf http://localhost:4566/_localstack/health >/dev/null && break
+  sleep 2
+done
+curl -s http://localhost:4566/_localstack/health | python3 -m json.tool > "$EV/localstack-health.json"
+
+terraform -chdir=infra/bootstrap init -input=false -no-color > /dev/null
+terraform -chdir=infra/bootstrap apply -auto-approve -input=false -no-color 2>&1 | tee "$EV/bootstrap-apply.txt"
+
+terraform -chdir=infra/envs/localstack init -input=false -no-color -reconfigure -backend-config=backend.hcl 2>&1 | tee "$EV/init.txt"
+terraform -chdir=infra/envs/localstack apply -auto-approve -input=false -no-color 2>&1 | tee "$EV/apply.txt"
+terraform -chdir=infra/envs/localstack plan -detailed-exitcode -input=false -no-color 2>&1 | tee "$EV/plan-after-apply.txt"
+
+{
+  echo "## vpcs"; $AWS ec2 describe-vpcs --filters Name=tag:Name,Values=adp --query 'Vpcs[].[VpcId,CidrBlock]' --output text
+  echo "## subnets"; $AWS ec2 describe-subnets --query 'Subnets[?starts_with(CidrBlock, `10.20.`)].[SubnetId,CidrBlock,AvailabilityZone,MapPublicIpOnLaunch]' --output text | sort -k2
+  echo "## igw"; $AWS ec2 describe-internet-gateways --query 'InternetGateways[].[InternetGatewayId,Attachments[0].VpcId]' --output text
+  echo "## instances"; $AWS ec2 describe-instances --query 'Reservations[].Instances[].[InstanceId,SubnetId,State.Name,Tags[?Key==`Name`]|[0].Value]' --output text
+  echo "## security groups"; $AWS ec2 describe-security-groups --filters Name=group-name,Values=adp-app,adp-alb --query 'SecurityGroups[].[GroupName,GroupId]' --output text
+  echo "## iam roles"; $AWS iam list-roles --query 'Roles[?starts_with(RoleName, `adp`)].[RoleName,Arn]' --output text
+  echo "## oidc providers"; $AWS iam list-open-id-connect-providers --output text
+  echo "## state bucket"; $AWS s3 ls s3://adp-tfstate --recursive
+  echo "## lock table"; $AWS dynamodb describe-table --table-name adp-tf-lock --query 'Table.[TableName,TableStatus,KeySchema[0].AttributeName]' --output text
+} 2>&1 | tee "$EV/awslocal-verify.txt"

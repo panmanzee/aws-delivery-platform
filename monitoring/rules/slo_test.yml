@@ -1,0 +1,45 @@
+rule_files:
+  - slo.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="delivery-api",path="/",code="200"}'
+        values: '0+100x70'
+      - series: 'http_requests_total{job="delivery-api",path="/",code="500"}'
+        values: '0+20x70'
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: AvailabilityFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: page
+            exp_annotations:
+              summary: "delivery-api burning error budget fast"
+              runbook: "docs/incident-drill.md"
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="delivery-api",path="/",code="200"}'
+        values: '0+100x70'
+      - series: 'http_requests_total{job="delivery-api",path="/",code="500"}'
+        values: '0+0x70'
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: AvailabilityFastBurn
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'http_request_duration_seconds_bucket{job="delivery-api",path="/",le="0.1"}'
+        values: '0+10x30'
+      - series: 'http_request_duration_seconds_bucket{job="delivery-api",path="/",le="0.5"}'
+        values: '0+20x30'
+      - series: 'http_request_duration_seconds_bucket{job="delivery-api",path="/",le="+Inf"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: LatencyP95High
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+            exp_annotations:
+              summary: "delivery-api p95 latency over 300ms"
