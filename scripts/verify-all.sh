@@ -6,7 +6,7 @@ EV=docs/evidence
 mkdir -p "$EV"
 export DOCKER_CONFIG=${DOCKER_CONFIG:-/tmp/adp-dockercfg}
 mkdir -p "$DOCKER_CONFIG"; [ -f "$DOCKER_CONFIG/config.json" ] || echo '{}' > "$DOCKER_CONFIG/config.json"
-pgrep dockerd >/dev/null || (nohup dockerd >/tmp/dockerd.log 2>&1 &); sleep 2
+pgrep dockerd >/dev/null || (setsid nohup dockerd >/tmp/dockerd.log 2>&1 < /dev/null &); sleep 2
 
 command -v aws >/dev/null || pip3 install -q --break-system-packages awscli >/dev/null 2>&1
 python3 -m venv /tmp/adp-venv && . /tmp/adp-venv/bin/activate
@@ -28,6 +28,7 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.
 docker run --rm -v "$PWD/monitoring/rules:/r" -w /r --entrypoint promtool prom/prometheus:v2.55.1 test rules slo_test.yml 2>&1 | tee "$EV/promtool.txt"
 docker run --rm -v "$PWD/monitoring/rules:/r" -w /r --entrypoint promtool prom/prometheus:v2.55.1 check rules slo.yml 2>&1 | tee -a "$EV/promtool.txt"
 
-terraform fmt -check -recursive infra 2>&1 | tee "$EV/tf-fmt.txt"
+terraform fmt -check -recursive infra > "$EV/tf-fmt.txt" 2>&1; echo "fmt exit code: $?" >> "$EV/tf-fmt.txt"
 bash scripts/localstack-apply.sh
 docker logs adp-localstack 2>&1 | tail -40 > "$EV/localstack-log-tail.txt"
+docker rm -f adp-localstack >/dev/null

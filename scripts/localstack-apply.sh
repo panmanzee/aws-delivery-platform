@@ -22,7 +22,11 @@ terraform -chdir=infra/bootstrap apply -auto-approve -input=false -no-color 2>&1
 
 terraform -chdir=infra/envs/localstack init -input=false -no-color -reconfigure -backend-config=backend.hcl 2>&1 | tee "$EV/init.txt"
 terraform -chdir=infra/envs/localstack apply -auto-approve -input=false -no-color 2>&1 | tee "$EV/apply.txt"
-terraform -chdir=infra/envs/localstack plan -detailed-exitcode -input=false -no-color 2>&1 | tee "$EV/plan-after-apply.txt"
+# 0 = no drift, 2 = drift (LocalStack does not store every attribute)
+set +e
+terraform -chdir=infra/envs/localstack plan -detailed-exitcode -input=false -no-color > "$EV/plan-after-apply.txt" 2>&1
+echo "plan exit code: $?" | tee -a "$EV/plan-after-apply.txt"
+set -e
 
 {
   echo "## vpcs"; $AWS ec2 describe-vpcs --filters Name=tag:Name,Values=adp --query 'Vpcs[].[VpcId,CidrBlock]' --output text

@@ -4,7 +4,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 FROM python:3.12-slim
-RUN useradd -u 10001 -r -s /usr/sbin/nologin app
+RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/* \
+    && useradd -u 10001 -r -s /usr/sbin/nologin app
 COPY --from=build /install /usr/local
 WORKDIR /srv
 COPY app ./app
