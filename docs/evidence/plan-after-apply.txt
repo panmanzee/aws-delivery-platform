@@ -1,0 +1,70 @@
+module.github_oidc.aws_iam_openid_connect_provider.github: Refreshing state... [id=arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com]
+module.vpc.aws_vpc.this: Refreshing state... [id=vpc-d75e5689]
+module.compute.aws_iam_role.app: Refreshing state... [id=adp-ec2]
+module.github_oidc.aws_iam_role.deploy: Refreshing state... [id=adp-github-deploy]
+module.compute.aws_iam_role_policy_attachment.ssm: Refreshing state... [id=adp-ec2-20261204141223128300000001]
+module.compute.aws_iam_role_policy_attachment.ecr_read: Refreshing state... [id=adp-ec2-20261204141223131500000002]
+module.compute.aws_iam_instance_profile.app: Refreshing state... [id=adp-ec2]
+module.github_oidc.aws_iam_role_policy.deploy: Refreshing state... [id=adp-github-deploy:ecr-push]
+module.vpc.aws_internet_gateway.this: Refreshing state... [id=igw-9862343f]
+module.vpc.aws_subnet.public[1]: Refreshing state... [id=subnet-5a7a80d4]
+module.vpc.aws_subnet.public[0]: Refreshing state... [id=subnet-ab5d64a8]
+module.vpc.aws_subnet.private[0]: Refreshing state... [id=subnet-c129b582]
+module.vpc.aws_subnet.private[1]: Refreshing state... [id=subnet-691caf61]
+module.compute.aws_security_group.alb: Refreshing state... [id=sg-c612082943bc77a97]
+module.vpc.aws_route_table.public: Refreshing state... [id=rtb-d199c55b]
+module.vpc.aws_route_table.private: Refreshing state... [id=rtb-ee125103]
+module.compute.aws_security_group.app: Refreshing state... [id=sg-6281cbbb44de9a654]
+module.vpc.aws_route_table_association.public[0]: Refreshing state... [id=rtbassoc-5766cc45]
+module.vpc.aws_route_table_association.private[0]: Refreshing state... [id=rtbassoc-6fea7d66]
+module.vpc.aws_route_table_association.private[1]: Refreshing state... [id=rtbassoc-de0aa5d9]
+module.vpc.aws_route_table_association.public[1]: Refreshing state... [id=rtbassoc-8ab59f6b]
+module.compute.aws_instance.app[0]: Refreshing state... [id=i-70e9f6d8fe137463c]
+module.compute.aws_instance.app[1]: Refreshing state... [id=i-5cedd0a6a10bd240e]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # module.compute.aws_instance.app[0] will be updated in-place
+  ~ resource "aws_instance" "app" {
+        id                                   = "i-70e9f6d8fe137463c"
+        tags                                 = {
+            "Name" = "adp-app-0"
+        }
+        # (38 unchanged attributes hidden)
+
+      + metadata_options {
+          + http_endpoint      = "enabled"
+          + http_protocol_ipv6 = "disabled"
+          + http_tokens        = "required"
+        }
+
+        # (1 unchanged block hidden)
+    }
+
+  # module.compute.aws_instance.app[1] will be updated in-place
+  ~ resource "aws_instance" "app" {
+        id                                   = "i-5cedd0a6a10bd240e"
+        tags                                 = {
+            "Name" = "adp-app-1"
+        }
+        # (38 unchanged attributes hidden)
+
+      + metadata_options {
+          + http_endpoint      = "enabled"
+          + http_protocol_ipv6 = "disabled"
+          + http_tokens        = "required"
+        }
+
+        # (1 unchanged block hidden)
+    }
+
+Plan: 0 to add, 2 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

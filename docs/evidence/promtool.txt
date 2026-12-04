@@ -1,0 +1,5 @@
+  SUCCESS
+
+Checking slo.yml
+  SUCCESS: 4 rules found
+
