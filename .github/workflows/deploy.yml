@@ -1,0 +1,36 @@
+# real AWS deploy via OIDC (no stored keys). Needs repo variable AWS_ROLE_ARN.
+# Not run: no AWS account in this project, see README.
+name: deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ap-southeast-1
+  ECR_REPO: delivery-api
+
+jobs:
+  deploy:
+    if: vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: build and push
+        run: |
+          IMG=${{ steps.ecr.outputs.registry }}/$ECR_REPO:${{ github.sha }}
+          docker build -t $IMG .
+          docker push $IMG
+      - uses: hashicorp/setup-terraform@v3
+      - name: terraform plan
+        run: echo "real-AWS env (infra/envs/aws) not written yet; plan step goes here"
