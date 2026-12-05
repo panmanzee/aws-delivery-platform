@@ -33,7 +33,7 @@ module "compute" {
   public_subnet_ids  = module.vpc.public_subnet_ids
   private_subnet_ids = module.vpc.private_subnet_ids
   ami_id             = "ami-df5de72bdb3b"
-  image              = "ghcr.io/panmanzee/delivery-api:latest"
+  image              = "ghcr.io/panmanzee/aws-delivery-platform:sha-1c50a5b"
   create_alb         = var.pro_services
 }
 

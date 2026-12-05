@@ -51,7 +51,7 @@ Read the plan before applying. Expect about 25 resources.
 3. Create a GitHub environment `prod` (the workflow uses it) and add yourself as a required reviewer.
 4. Run **Actions > deploy > Run workflow**. It assumes the role through OIDC, logs in to ECR, builds and pushes `delivery-api:<sha>`.
 
-The deploy job sets `environment: prod`. For a job with an environment, GitHub puts `environment:prod` in the token `sub` claim instead of `ref:refs/heads/main`, so the trust condition `repo:panmanzee/aws-delivery-platform:ref:refs/heads/main` in `infra/modules/github-oidc/main.tf` will not match. Either remove `environment: prod` from `deploy.yml` or change the condition to `repo:panmanzee/aws-delivery-platform:environment:prod`.
+The deploy job sets `environment: prod`. For a job with an environment, GitHub puts `environment:prod` in the token `sub` claim instead of `ref:refs/heads/main`. The trust policy in `infra/modules/github-oidc/main.tf` therefore allows both `repo:panmanzee/aws-delivery-platform:ref:refs/heads/main` and `repo:panmanzee/aws-delivery-platform:environment:prod`.
 
 If you see `Not authorized to perform sts:AssumeRoleWithWebIdentity`, the trust policy `sub` condition does not match. Fix the module and apply again.
 
