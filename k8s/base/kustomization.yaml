@@ -2,4 +2,4 @@ resources:
   - deployment.yaml
 images:
   - name: ghcr.io/panmanzee/aws-delivery-platform
-    newTag: sha-98d8215
+    newTag: sha-1c50a5b
