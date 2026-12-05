@@ -16,3 +16,9 @@ def test_metrics_counts_requests():
     body = client.get("/metrics").text
     assert 'http_requests_total{code="200",path="/"}' in body
     assert "http_request_duration_seconds_bucket" in body
+
+
+def test_fault_injection(monkeypatch):
+    monkeypatch.setenv("FAULT_ERROR_PERCENT", "100")
+    assert client.get("/").status_code == 500
+    assert client.get("/healthz").status_code == 200

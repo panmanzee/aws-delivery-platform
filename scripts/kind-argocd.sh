@@ -8,7 +8,6 @@ B=/usr/local/bin
 [ -x $B/kind ] || { curl -sLo $B/kind https://kind.sigs.k8s.io/dl/v0.25.0/kind-linux-amd64 && chmod +x $B/kind; }
 kubectl() { docker exec -i adp-control-plane kubectl --kubeconfig /etc/kubernetes/admin.conf "$@"; }
 kind get clusters | grep -q adp || kind create cluster --name adp --wait 120s 2>&1 | tail -3
-kind load docker-image delivery-api:local --name adp 2>&1 | tail -1
 kubectl create ns argocd 2>/dev/null
 kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/v2.13.2/manifests/install.yaml >/dev/null
 kubectl -n argocd rollout status deploy/argocd-repo-server --timeout=300s

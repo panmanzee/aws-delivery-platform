@@ -1,6 +1,9 @@
+import os
+import random
 import time
 
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
 app = FastAPI(title="delivery-api")
@@ -32,6 +35,8 @@ def healthz():
 
 @app.get("/")
 def root():
+    if random.random() * 100 < float(os.getenv("FAULT_ERROR_PERCENT", "0")):
+        return JSONResponse({"error": "injected fault"}, status_code=500)
     return {"service": "delivery-api", "version": "0.1.0"}
 
 
