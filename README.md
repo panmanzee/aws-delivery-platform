@@ -1,24 +1,24 @@
 # aws-delivery-platform
 
+[![ci](https://github.com/panmanzee/aws-delivery-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/panmanzee/aws-delivery-platform/actions/workflows/ci.yml)
+
 A small API delivered the way a production team would: tested, scanned container, Terraform for the AWS network and compute, a GitHub Actions pipeline, and Prometheus SLO alerts with a runbook.
 
 I have no AWS credit, so everything runs on **LocalStack** (community 3.8). The repo states which parts are real and which are emulated.
 
 ```mermaid
 flowchart LR
-  dev[git push] --> ci[GitHub Actions CI<br/>ruff, pytest, docker build,<br/>Trivy, tf fmt/validate, promtool]
-  ci --> ls[CI job: LocalStack service<br/>terraform apply]
-  ci -. workflow_dispatch .-> deploy[deploy.yml<br/>OIDC role, no keys]
-  deploy -.-> ecr[(ECR)]
-  subgraph VPC 10.20.0.0/16, 2 AZ
-    pubA[public a] --- alb[ALB*]
-    pubB[public b] --- alb
-    alb --> ec2a[EC2 private a]
-    alb --> ec2b[EC2 private b]
-  end
-  ecr -.-> ec2a & ec2b
-  ec2a & ec2b -->|/metrics| prom[Prometheus<br/>SLO rules]
-  tfstate[(S3 state + DynamoDB lock)]
+  dev[git push to main] --> ci[GitHub Actions<br/>ruff, pytest, build, Trivy,<br/>tf validate, promtool]
+  ci -->|push sha tag| ghcr[(GHCR<br/>ghcr.io/panmanzee/aws-delivery-platform)]
+  ci -->|bump commit: newTag| git[(k8s/base in Git)]
+  git -->|poll| argo[Argo CD in kind]
+  argo --> pods[delivery-api pods]
+  ghcr -->|pull, no login| pods
+  prom[Prometheus<br/>SLO rules] -->|scrape /metrics| pods
+  prom --> graf[Grafana dashboard]
+  prom -->|AvailabilityFastBurn| page[alert]
+  ci --> ls[LocalStack: terraform apply<br/>VPC 2 AZ, EC2, IAM, OIDC, S3 state + lock]
+  ci -. manual .-> deploy[deploy.yml OIDC to AWS<br/>never run]
 ```
 `*` ALB and ECR need LocalStack Pro or real AWS; they are behind `pro_services` (off).
 
@@ -37,14 +37,17 @@ flowchart LR
 | `.github/workflows/ci.yml` | lint, tests, image build + Trivy, terraform fmt/validate, promtool, LocalStack apply |
 | `.github/workflows/deploy.yml` | OIDC deploy with `aws-actions/configure-aws-credentials` (manual, skipped without `AWS_ROLE_ARN`) |
 | `monitoring/rules` | SLO rules (99.5% availability, multi-window burn; p95 < 300 ms) + promtool tests |
-| `k8s/` | Deployment/Service + Argo CD Application |
-| `docs/` | cost note, incident drill, evidence |
+| `k8s/base`, `k8s/argocd` | Deployment/Service (image tag set by CI via kustomize) + Argo CD Application |
+| `k8s/monitoring` | Prometheus, Grafana, load generator for kind |
+| `monitoring/grafana` | dashboard JSON |
+| `docs/` | learning docs, postmortem, cost note, evidence (links below) |
 
 ## Run it
 ```bash
 bash scripts/verify-all.sh        # lint, tests, image, smoke, Trivy, promtool, LocalStack apply
 bash scripts/localstack-apply.sh  # only the Terraform part
-bash scripts/kind-argocd.sh       # kind + Argo CD (after verify-all built the image)
+bash scripts/kind-argocd.sh       # kind + Argo CD, image pulled from GHCR
+bash scripts/kind-monitoring.sh   # Prometheus + Grafana + load generator in kind
 ```
 Needs docker, terraform >= 1.6, aws cli.
 
@@ -60,7 +63,10 @@ Needs docker, terraform >= 1.6, aws cli.
 | S3 backend + DynamoDB lock | emulated but behaves like the real thing (state is stored and locked) |
 | ECR, ALB | written, not applied (LocalStack Pro); `terraform validate` only |
 | OIDC deploy workflow | written, never run (no AWS account) |
+| Registry | real: image pushed to GHCR by CI, public, pulled by kind without login |
 | k8s + Argo CD | real: kind cluster on WSL, Argo CD 2.13 synced `k8s/base` from this GitHub repo (Synced/Healthy, 2/2 pods) |
+| Prometheus, Grafana, SLO alert | real: scraping the live pods in kind, rules loaded from `monitoring/rules/slo.yml` |
+| Incident drill | real: fault released through Git, alert fired, rollback through Git, alert cleared |
 
 ## Evidence
 Raw output in [`docs/evidence/`](docs/evidence), not edited. Run on WSL Ubuntu (docker, terraform, LocalStack 3.8) on 2026-12-04.
@@ -77,12 +83,22 @@ Raw output in [`docs/evidence/`](docs/evidence), not edited. Run on WSL Ubuntu (
 | main apply | `init.txt`, `apply.txt` | S3 backend on LocalStack, 23 added |
 | AWS CLI check | `awslocal-verify.txt` | VPC, 4 subnets in 2 AZ, IGW, 2 instances in private subnets, SGs, IAM roles, OIDC provider, state object in S3, lock table ACTIVE |
 | kind + Argo CD | `kind-argocd.txt` | app Synced at commit c1597d2, Healthy, `/healthz` ok inside pod |
+| GHCR + GitOps | `kind-argocd.txt` | Deployment image `ghcr.io/panmanzee/aws-delivery-platform:sha-...`, pods 2/2 |
+| monitoring | `monitoring.txt` | targets up, 2 rules loaded, Grafana dashboard provisioned |
+| incident drill | `drill.txt`, `drill-attempt1.txt` | alert pending, firing, then cleared after `git revert` |
 | plan after apply | `plan-after-apply.txt` | exit 2: LocalStack does not return `metadata_options` (IMDSv2) on EC2, so Terraform sees drift each time. Emulator gap, not a code change |
 
 CI (GitHub Actions, `ci.yml`) runs the same checks plus the LocalStack apply as a service container; see the Actions tab.
 
+## Read next
+- [`docs/LEARN.md`](docs/LEARN.md): the concepts in plain words, mapped to SAA-C03 and to files
+- [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md): run it yourself with the real expected output
+- [`docs/postmortem-2026-12-05.md`](docs/postmortem-2026-12-05.md) and [`docs/incident-drill.md`](docs/incident-drill.md): the drill
+- [`docs/INTERVIEW.md`](docs/INTERVIEW.md): 20 questions tied to repo files
+- [`docs/REAL-AWS.md`](docs/REAL-AWS.md): steps, budget alarm and teardown for real AWS (not run)
+- [`docs/cost.md`](docs/cost.md)
+
 ## Not done yet
-- `infra/envs/aws` (real-AWS env with budget alarm) and a short real demo.
-- Live Prometheus scrape of the pods and a live incident drill (rules are only unit-tested).
-- Image in kind is side-loaded (`kind load`), not pulled from a registry.
-- Push the image to a registry from CI.
+- `infra/envs/aws` (real-AWS env with budget alarm) and a short real demo. Needs AWS credit.
+- ECR and ALB are written but only applied on real AWS or LocalStack Pro.
+- Argo CD polls Git every 3 minutes (no webhook), so a release takes about 4 minutes to reach the pods.

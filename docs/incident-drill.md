@@ -13,4 +13,6 @@ Scenario: a bad release makes `/` return 500 for ~17% of requests.
 5. Write up: timeline, impact (budget used), root cause, one follow-up that prevents it (canary or a smoke test in CI).
 
 ## Drill status
-Rule logic is tested with promtool (docs/evidence/promtool.txt). A live drill against a running Prometheus + app has not been done yet.
+Done live on 2026-12-05 in kind with Prometheus scraping the pods. The fault was a release that sets `FAULT_ERROR_PERCENT=50` (app feature, default 0). `/healthz` stays green, so only the SLO alert notices it. The alert fired, `git revert` fixed it through Argo CD, and the alert cleared. Raw output: `docs/evidence/drill.txt`. Write-up with timeline: `docs/postmortem-2026-12-05.md`.
+
+To repeat it: `bash scripts/kind-argocd.sh && bash scripts/kind-monitoring.sh`, add the env var to `k8s/base/deployment.yaml`, push, and poll `bash scripts/drill-snapshot.sh <label>` until `AvailabilityFastBurn` is firing. Then revert the commit.
