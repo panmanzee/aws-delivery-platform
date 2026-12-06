@@ -1,17 +1,17 @@
 ## kind nodes
 NAME                STATUS   ROLES           AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                         KERNEL-VERSION                     CONTAINER-RUNTIME
-adp-control-plane   Ready    control-plane   8m54s   v1.31.2   172.21.0.2    <none>        Debian GNU/Linux 12 (bookworm)   6.6.87.2-microsoft-standard-WSL2   containerd://1.7.18
+adp-control-plane   Ready    control-plane   4m49s   v1.31.2   172.21.0.2    <none>        Debian GNU/Linux 12 (bookworm)   6.6.87.2-microsoft-standard-WSL2   containerd://1.7.18
 ## argo cd application
-Synced 8ea0197a27b7405932471544d45a46895bbfc74a Healthy
+Synced 73c9bbc0f429f50f2fdfae17bf92eb9975fc6ec4 Healthy
 ## delivery namespace
-NAME                           READY   UP-TO-DATE   AVAILABLE   AGE    CONTAINERS   IMAGES                                                SELECTOR
-deployment.apps/delivery-api   2/2     2            2           104s   api          ghcr.io/panmanzee/aws-delivery-platform:sha-bfe8b71   app=delivery-api
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                SELECTOR
+deployment.apps/delivery-api   2/2     2            2           77s   api          ghcr.io/panmanzee/aws-delivery-platform:sha-6c8699d   app=delivery-api
 
-NAME                               READY   STATUS    RESTARTS   AGE    IP            NODE                NOMINATED NODE   READINESS GATES
-pod/delivery-api-8c67f547d-ns7dh   1/1     Running   0          102s   10.244.0.12   adp-control-plane   <none>           <none>
-pod/delivery-api-8c67f547d-q5zmr   1/1     Running   0          103s   10.244.0.13   adp-control-plane   <none>           <none>
+NAME                               READY   STATUS    RESTARTS   AGE   IP            NODE                NOMINATED NODE   READINESS GATES
+pod/delivery-api-956fd97db-hsm47   1/1     Running   0          76s   10.244.0.12   adp-control-plane   <none>           <none>
+pod/delivery-api-956fd97db-t9nqr   1/1     Running   0          76s   10.244.0.13   adp-control-plane   <none>           <none>
 
-NAME                   TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE    SELECTOR
-service/delivery-api   ClusterIP   10.96.106.243   <none>        80/TCP    105s   app=delivery-api
+NAME                   TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE   SELECTOR
+service/delivery-api   ClusterIP   10.96.11.112   <none>        80/TCP    77s   app=delivery-api
 ## healthz from inside the pod
 {"status":"ok"}
