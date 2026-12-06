@@ -1,24 +1,24 @@
 ## vpcs
-vpc-5174db02	10.20.0.0/16
+vpc-5683059e	10.20.0.0/16
 ## subnets
-subnet-ff6646be	10.20.0.0/24	ap-southeast-1a	True
-subnet-92908fb7	10.20.1.0/24	ap-southeast-1b	True
-subnet-690c1352	10.20.10.0/24	ap-southeast-1a	False
-subnet-e5d9fafa	10.20.11.0/24	ap-southeast-1b	False
+subnet-9b510bb4	10.20.0.0/24	ap-southeast-1a	True
+subnet-1a9e289b	10.20.1.0/24	ap-southeast-1b	True
+subnet-38888f3b	10.20.10.0/24	ap-southeast-1a	False
+subnet-dd4d3b6a	10.20.11.0/24	ap-southeast-1b	False
 ## igw
-igw-084a0711	vpc-5174db02
+igw-0e3dab1c	vpc-5683059e
 ## instances
-i-e1b0d70f6b4333fc9	subnet-690c1352	running	adp-app-0
-i-ca9b3aca4cafefd66	subnet-e5d9fafa	running	adp-app-1
+i-9165b2762f345fdfb	subnet-38888f3b	running	adp-app-0
+i-8f5ef8277893287d4	subnet-dd4d3b6a	running	adp-app-1
 ## security groups
-adp-alb	sg-467c2689b9348fadf
-adp-app	sg-6225c003be35e617c
+adp-app	sg-8a03b2c11cd6ec58b
+adp-alb	sg-b20ca64caa5ca283d
 ## iam roles
-adp-github-deploy	arn:aws:iam::000000000000:role/adp-github-deploy
 adp-ec2	arn:aws:iam::000000000000:role/adp-ec2
+adp-github-deploy	arn:aws:iam::000000000000:role/adp-github-deploy
 ## oidc providers
 OPENIDCONNECTPROVIDERLIST	arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com
 ## state bucket
-2026-12-04 21:17:49      35444 envs/localstack/terraform.tfstate
+2026-12-06 23:38:16      41433 envs/localstack/terraform.tfstate
 ## lock table
 adp-tf-lock	ACTIVE	LockID

@@ -1,0 +1,7 @@
+## healthy service: SLO ratio rules return 0, not no-data
+-- job:http_requests:ratio_errors_5m
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796576966.932,"0"]}]}}
+-- job:http_requests:ratio_errors_1h
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796576967.236,"0"]}]}}
+## path label values (route templates only)
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"path":"/healthz"},"value":[1796576967.692,"2"]},{"metric":{"path":"/"},"value":[1796576967.692,"2"]}]}}

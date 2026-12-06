@@ -1,4 +1,9 @@
+## infra/bootstrap
 Success! The configuration is valid.
 
+## infra/envs/localstack
+Success! The configuration is valid.
+
+## infra/envs/aws
 Success! The configuration is valid.
 

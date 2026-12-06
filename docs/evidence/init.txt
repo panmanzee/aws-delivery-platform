@@ -5,11 +5,7 @@ use this backend unless the backend configuration changes.
 Initializing modules...
 Initializing provider plugins...
 - Reusing previous version of hashicorp/aws from the dependency lock file
-- Installing hashicorp/aws v5.100.0...
-- Installed hashicorp/aws v5.100.0 (signed by HashiCorp)
-Terraform has made some changes to the provider dependency selections recorded
-in the .terraform.lock.hcl file. Review those changes and commit them to your
-version control system if they represent changes you intended to make.
+- Using previously-installed hashicorp/aws v5.100.0
 
 Terraform has been successfully initialized!
 

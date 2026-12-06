@@ -1,3 +1,4 @@
+Acquiring state lock. This may take a few moments...
 
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
@@ -109,9 +110,9 @@ Terraform will perform the following actions:
           + "Name" = "adp-app-0"
         }
       + tenancy                              = (known after apply)
-      + user_data                            = "59ab6dfbafc4e66d2e668fcb9ac368634ba915b8"
+      + user_data                            = "2edb8752a3b2406df8c44fc714a09fc39afa2d84"
       + user_data_base64                     = (known after apply)
-      + user_data_replace_on_change          = false
+      + user_data_replace_on_change          = true
       + vpc_security_group_ids               = (known after apply)
 
       + capacity_reservation_specification (known after apply)
@@ -189,9 +190,9 @@ Terraform will perform the following actions:
           + "Name" = "adp-app-1"
         }
       + tenancy                              = (known after apply)
-      + user_data                            = "59ab6dfbafc4e66d2e668fcb9ac368634ba915b8"
+      + user_data                            = "2edb8752a3b2406df8c44fc714a09fc39afa2d84"
       + user_data_base64                     = (known after apply)
-      + user_data_replace_on_change          = false
+      + user_data_replace_on_change          = true
       + vpc_security_group_ids               = (known after apply)
 
       + capacity_reservation_specification (known after apply)
@@ -226,38 +227,10 @@ Terraform will perform the following actions:
   # module.compute.aws_security_group.alb will be created
   + resource "aws_security_group" "alb" {
       + arn                    = (known after apply)
-      + description            = "Managed by Terraform"
-      + egress                 = [
-          + {
-              + cidr_blocks      = [
-                  + "0.0.0.0/0",
-                ]
-              + from_port        = 0
-              + ipv6_cidr_blocks = []
-              + prefix_list_ids  = []
-              + protocol         = "-1"
-              + security_groups  = []
-              + self             = false
-              + to_port          = 0
-                # (1 unchanged attribute hidden)
-            },
-        ]
+      + description            = "ALB: internet in, app out"
+      + egress                 = (known after apply)
       + id                     = (known after apply)
-      + ingress                = [
-          + {
-              + cidr_blocks      = [
-                  + "0.0.0.0/0",
-                ]
-              + from_port        = 80
-              + ipv6_cidr_blocks = []
-              + prefix_list_ids  = []
-              + protocol         = "tcp"
-              + security_groups  = []
-              + self             = false
-              + to_port          = 80
-                # (1 unchanged attribute hidden)
-            },
-        ]
+      + ingress                = (known after apply)
       + name                   = "adp-alb"
       + name_prefix            = (known after apply)
       + owner_id               = (known after apply)
@@ -269,42 +242,112 @@ Terraform will perform the following actions:
   # module.compute.aws_security_group.app will be created
   + resource "aws_security_group" "app" {
       + arn                    = (known after apply)
-      + description            = "Managed by Terraform"
-      + egress                 = [
-          + {
-              + cidr_blocks      = [
-                  + "0.0.0.0/0",
-                ]
-              + from_port        = 0
-              + ipv6_cidr_blocks = []
-              + prefix_list_ids  = []
-              + protocol         = "-1"
-              + security_groups  = []
-              + self             = false
-              + to_port          = 0
-                # (1 unchanged attribute hidden)
-            },
-        ]
+      + description            = "App: ALB in, registry and DNS out"
+      + egress                 = (known after apply)
       + id                     = (known after apply)
-      + ingress                = [
-          + {
-              + cidr_blocks      = []
-              + description      = "app from alb only"
-              + from_port        = 8080
-              + ipv6_cidr_blocks = []
-              + prefix_list_ids  = []
-              + protocol         = "tcp"
-              + security_groups  = (known after apply)
-              + self             = false
-              + to_port          = 8080
-            },
-        ]
+      + ingress                = (known after apply)
       + name                   = "adp-app"
       + name_prefix            = (known after apply)
       + owner_id               = (known after apply)
       + revoke_rules_on_delete = false
       + tags_all               = (known after apply)
       + vpc_id                 = (known after apply)
+    }
+
+  # module.compute.aws_security_group_rule.alb_http_in will be created
+  + resource "aws_security_group_rule" "alb_http_in" {
+      + cidr_blocks              = [
+          + "0.0.0.0/0",
+        ]
+      + description              = "HTTP from the internet"
+      + from_port                = 80
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 80
+      + type                     = "ingress"
+    }
+
+  # module.compute.aws_security_group_rule.alb_to_app will be created
+  + resource "aws_security_group_rule" "alb_to_app" {
+      + description              = "ALB to app on 8080 only"
+      + from_port                = 8080
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 8080
+      + type                     = "egress"
+    }
+
+  # module.compute.aws_security_group_rule.app_dns_tcp_out will be created
+  + resource "aws_security_group_rule" "app_dns_tcp_out" {
+      + cidr_blocks              = [
+          + "10.20.0.0/16",
+        ]
+      + description              = "DNS over TCP to the VPC resolver"
+      + from_port                = 53
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 53
+      + type                     = "egress"
+    }
+
+  # module.compute.aws_security_group_rule.app_dns_udp_out will be created
+  + resource "aws_security_group_rule" "app_dns_udp_out" {
+      + cidr_blocks              = [
+          + "10.20.0.0/16",
+        ]
+      + description              = "DNS to the VPC resolver"
+      + from_port                = 53
+      + id                       = (known after apply)
+      + protocol                 = "udp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 53
+      + type                     = "egress"
+    }
+
+  # module.compute.aws_security_group_rule.app_from_alb will be created
+  + resource "aws_security_group_rule" "app_from_alb" {
+      + description              = "app from alb only"
+      + from_port                = 8080
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 8080
+      + type                     = "ingress"
+    }
+
+  # module.compute.aws_security_group_rule.app_https_out will be created
+  + resource "aws_security_group_rule" "app_https_out" {
+      + cidr_blocks              = [
+          + "0.0.0.0/0",
+        ]
+      + description              = "HTTPS out: container registry, SSM, package repos"
+      + from_port                = 443
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 443
+      + type                     = "egress"
     }
 
   # module.github_oidc.aws_iam_openid_connect_provider.github will be created
@@ -350,6 +393,13 @@ Terraform will perform the following actions:
                   + {
                       + Action   = [
                           + "ecr:GetAuthorizationToken",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                      + Sid      = "LoginToken"
+                    },
+                  + {
+                      + Action   = [
                           + "ecr:BatchCheckLayerAvailability",
                           + "ecr:InitiateLayerUpload",
                           + "ecr:UploadLayerPart",
@@ -358,7 +408,8 @@ Terraform will perform the following actions:
                           + "ecr:BatchGetImage",
                         ]
                       + Effect   = "Allow"
-                      + Resource = "*"
+                      + Resource = "arn:aws:ecr:ap-southeast-1:000000000000:repository/delivery-api"
+                      + Sid      = "PushToOneRepository"
                     },
                 ]
               + Version   = "2012-10-17"
@@ -581,90 +632,103 @@ Terraform will perform the following actions:
         }
     }
 
-Plan: 23 to add, 0 to change, 0 to destroy.
+Plan: 29 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
-  + deploy_role_arn = (known after apply)
-  + instance_ids    = [
+  + deploy_role_arn  = (known after apply)
+  + instance_ids     = [
       + (known after apply),
       + (known after apply),
     ]
-  + private_subnets = [
+  + private_subnets  = [
       + (known after apply),
       + (known after apply),
     ]
-  + public_subnets  = [
+  + public_subnets   = [
       + (known after apply),
       + (known after apply),
     ]
-  + vpc_id          = (known after apply)
-module.github_oidc.aws_iam_openid_connect_provider.github: Creating...
-module.compute.aws_iam_role.app: Creating...
+  + vpc_id           = (known after apply)
 module.vpc.aws_vpc.this: Creating...
-module.github_oidc.aws_iam_openid_connect_provider.github: Creation complete after 1s [id=arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com]
+module.compute.aws_iam_role.app: Creating...
+module.github_oidc.aws_iam_openid_connect_provider.github: Creating...
+module.github_oidc.aws_iam_openid_connect_provider.github: Creation complete after 0s [id=arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com]
 module.github_oidc.aws_iam_role.deploy: Creating...
 module.compute.aws_iam_role.app: Creation complete after 1s [id=adp-ec2]
 module.compute.aws_iam_role_policy_attachment.ecr_read: Creating...
-module.compute.aws_iam_instance_profile.app: Creating...
-module.github_oidc.aws_iam_role.deploy: Creation complete after 0s [id=adp-github-deploy]
 module.compute.aws_iam_role_policy_attachment.ssm: Creating...
+module.compute.aws_iam_instance_profile.app: Creating...
+module.github_oidc.aws_iam_role.deploy: Creation complete after 5s [id=adp-github-deploy]
 module.github_oidc.aws_iam_role_policy.deploy: Creating...
-module.compute.aws_iam_role_policy_attachment.ecr_read: Creation complete after 0s [id=adp-ec2-20261204141727049400000001]
-module.compute.aws_iam_role_policy_attachment.ssm: Creation complete after 0s [id=adp-ec2-20261204141727049600000002]
+module.compute.aws_iam_role_policy_attachment.ssm: Creation complete after 5s [id=adp-ec2-20261206163750106600000002]
+module.compute.aws_iam_role_policy_attachment.ecr_read: Creation complete after 5s [id=adp-ec2-20261206163750106400000001]
 module.github_oidc.aws_iam_role_policy.deploy: Creation complete after 0s [id=adp-github-deploy:ecr-push]
-module.compute.aws_iam_instance_profile.app: Creation complete after 5s [id=adp-ec2]
 module.vpc.aws_vpc.this: Still creating... [10s elapsed]
-module.vpc.aws_vpc.this: Creation complete after 12s [id=vpc-5174db02]
+module.compute.aws_iam_instance_profile.app: Still creating... [10s elapsed]
+module.compute.aws_iam_instance_profile.app: Creation complete after 10s [id=adp-ec2]
+module.vpc.aws_vpc.this: Creation complete after 20s [id=vpc-5683059e]
 module.vpc.aws_internet_gateway.this: Creating...
 module.vpc.aws_subnet.public[1]: Creating...
-module.vpc.aws_subnet.public[0]: Creating...
-module.vpc.aws_subnet.private[1]: Creating...
 module.vpc.aws_subnet.private[0]: Creating...
-module.compute.aws_security_group.alb: Creating...
-module.vpc.aws_subnet.private[0]: Creation complete after 0s [id=subnet-690c1352]
-module.vpc.aws_subnet.private[1]: Creation complete after 0s [id=subnet-e5d9fafa]
-module.vpc.aws_internet_gateway.this: Creation complete after 0s [id=igw-084a0711]
-module.vpc.aws_route_table.public: Creating...
-module.vpc.aws_route_table.public: Creation complete after 1s [id=rtb-48ce5f31]
-module.compute.aws_security_group.alb: Creation complete after 1s [id=sg-467c2689b9348fadf]
+module.vpc.aws_subnet.private[1]: Creating...
 module.compute.aws_security_group.app: Creating...
-module.compute.aws_security_group.app: Creation complete after 0s [id=sg-6225c003be35e617c]
-module.compute.aws_instance.app[0]: Creating...
+module.compute.aws_security_group.alb: Creating...
+module.vpc.aws_subnet.public[0]: Creating...
+module.vpc.aws_internet_gateway.this: Creation complete after 0s [id=igw-0e3dab1c]
+module.vpc.aws_route_table.public: Creating...
+module.vpc.aws_subnet.private[0]: Creation complete after 0s [id=subnet-38888f3b]
+module.vpc.aws_route_table.public: Creation complete after 1s [id=rtb-f2e5b0d9]
+module.compute.aws_security_group.app: Creation complete after 2s [id=sg-8a03b2c11cd6ec58b]
+module.vpc.aws_subnet.private[1]: Creation complete after 2s [id=subnet-dd4d3b6a]
+module.compute.aws_security_group.alb: Creation complete after 2s [id=sg-b20ca64caa5ca283d]
+module.compute.aws_security_group_rule.alb_http_in: Creating...
+module.compute.aws_security_group_rule.alb_to_app: Creating...
+module.compute.aws_security_group_rule.app_https_out: Creating...
+module.compute.aws_security_group_rule.app_dns_udp_out: Creating...
+module.compute.aws_security_group_rule.app_from_alb: Creating...
+module.compute.aws_security_group_rule.app_dns_tcp_out: Creating...
 module.compute.aws_instance.app[1]: Creating...
-module.vpc.aws_subnet.public[0]: Still creating... [10s elapsed]
+module.compute.aws_instance.app[0]: Creating...
+module.compute.aws_security_group_rule.alb_http_in: Creation complete after 0s [id=sgrule-820859100]
+module.compute.aws_security_group_rule.app_dns_tcp_out: Creation complete after 0s [id=sgrule-3134675256]
+module.compute.aws_security_group_rule.app_https_out: Creation complete after 0s [id=sgrule-2787759746]
+module.compute.aws_security_group_rule.alb_to_app: Creation complete after 0s [id=sgrule-2392747049]
+module.compute.aws_security_group_rule.app_dns_udp_out: Creation complete after 0s [id=sgrule-1296802993]
+module.compute.aws_security_group_rule.app_from_alb: Creation complete after 0s [id=sgrule-410814290]
 module.vpc.aws_subnet.public[1]: Still creating... [10s elapsed]
-module.vpc.aws_subnet.public[0]: Creation complete after 10s [id=subnet-ff6646be]
-module.vpc.aws_subnet.public[1]: Creation complete after 10s [id=subnet-92908fb7]
+module.vpc.aws_subnet.public[0]: Still creating... [10s elapsed]
+module.vpc.aws_subnet.public[1]: Creation complete after 11s [id=subnet-1a9e289b]
+module.vpc.aws_subnet.public[0]: Creation complete after 11s [id=subnet-9b510bb4]
 module.vpc.aws_route_table_association.public[0]: Creating...
-module.vpc.aws_route_table_association.public[1]: Creating...
 module.vpc.aws_route_table.private: Creating...
-module.vpc.aws_route_table_association.public[1]: Creation complete after 0s [id=rtbassoc-828517b2]
-module.vpc.aws_route_table_association.public[0]: Creation complete after 0s [id=rtbassoc-6cdb824d]
-module.vpc.aws_route_table.private: Creation complete after 0s [id=rtb-e4cf3ec1]
-module.vpc.aws_route_table_association.private[0]: Creating...
+module.vpc.aws_route_table_association.public[0]: Creation complete after 0s [id=rtbassoc-1c3eba62]
+module.vpc.aws_route_table_association.public[1]: Creating...
+module.vpc.aws_route_table_association.public[1]: Creation complete after 0s [id=rtbassoc-7dd1d9fa]
+module.vpc.aws_route_table.private: Creation complete after 0s [id=rtb-e8eb182a]
 module.vpc.aws_route_table_association.private[1]: Creating...
-module.vpc.aws_route_table_association.private[1]: Creation complete after 1s [id=rtbassoc-deb7d8c1]
-module.vpc.aws_route_table_association.private[0]: Creation complete after 1s [id=rtbassoc-1cea21ff]
+module.vpc.aws_route_table_association.private[0]: Creating...
+module.vpc.aws_route_table_association.private[0]: Creation complete after 0s [id=rtbassoc-f251705e]
+module.vpc.aws_route_table_association.private[1]: Creation complete after 0s [id=rtbassoc-f79e6339]
 module.compute.aws_instance.app[0]: Still creating... [10s elapsed]
 module.compute.aws_instance.app[1]: Still creating... [10s elapsed]
-module.compute.aws_instance.app[1]: Creation complete after 10s [id=i-ca9b3aca4cafefd66]
-module.compute.aws_instance.app[0]: Creation complete after 10s [id=i-e1b0d70f6b4333fc9]
+module.compute.aws_instance.app[0]: Creation complete after 10s [id=i-9165b2762f345fdfb]
+module.compute.aws_instance.app[1]: Creation complete after 11s [id=i-8f5ef8277893287d4]
 
-Apply complete! Resources: 23 added, 0 changed, 0 destroyed.
+Apply complete! Resources: 29 added, 0 changed, 0 destroyed.
 
 Outputs:
 
 deploy_role_arn = "arn:aws:iam::000000000000:role/adp-github-deploy"
 instance_ids = [
-  "i-e1b0d70f6b4333fc9",
-  "i-ca9b3aca4cafefd66",
+  "i-9165b2762f345fdfb",
+  "i-8f5ef8277893287d4",
 ]
 private_subnets = [
-  "subnet-690c1352",
-  "subnet-e5d9fafa",
+  "subnet-38888f3b",
+  "subnet-dd4d3b6a",
 ]
 public_subnets = [
-  "subnet-ff6646be",
-  "subnet-92908fb7",
+  "subnet-9b510bb4",
+  "subnet-1a9e289b",
 ]
-vpc_id = "vpc-5174db02"
+vpc_id = "vpc-5683059e"
