@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # usage: drill-snapshot.sh <label>; appends Prometheus + Argo CD state to docs/evidence/drill.txt
+set -euo pipefail
+if [ $# -ne 1 ] || [ -z "$1" ]; then echo "usage: drill-snapshot.sh <label>" >&2; exit 2; fi
 cd "$(dirname "$0")/.."
 kubectl() { docker exec -i adp-control-plane kubectl --kubeconfig /etc/kubernetes/admin.conf "$@"; }
 P() { kubectl -n monitoring exec deploy/prometheus -- wget -qO- "http://localhost:9090/api/v1/$1"; }
