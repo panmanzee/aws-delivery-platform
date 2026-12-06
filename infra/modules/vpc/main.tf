@@ -2,8 +2,18 @@ variable "name" { type = string }
 variable "cidr" { type = string }
 variable "azs" { type = list(string) }
 variable "enable_nat" {
-  type    = bool
-  default = false
+  description = "NAT gateway for outbound internet from private subnets (about 43 USD/month, see docs/adr/0004)"
+  type        = bool
+  default     = false
+}
+variable "enable_endpoints" {
+  description = "VPC endpoints for ECR, SSM and S3 (private path to AWS services only, not to GHCR)"
+  type        = bool
+  default     = false
+}
+variable "region" {
+  type    = string
+  default = ""
 }
 
 locals {
@@ -55,7 +65,8 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-# NAT ~ 32 USD/month + data, off by default (see docs/cost.md)
+# NAT gateway: 0.059 USD/h x 730 h = about 43 USD/month + data (ap-southeast-1 list price, 2026-12).
+# Off by default (see docs/cost.md and docs/adr/0004-nat-vs-vpc-endpoints.md)
 resource "aws_eip" "nat" {
   count  = var.enable_nat ? 1 : 0
   domain = "vpc"
@@ -66,6 +77,8 @@ resource "aws_nat_gateway" "this" {
   allocation_id = aws_eip.nat[0].id
   subnet_id     = aws_subnet.public[0].id
   tags          = { Name = "${var.name}-nat" }
+  # the NAT gateway needs the internet gateway to exist first
+  depends_on = [aws_internet_gateway.this]
 }
 
 resource "aws_route_table" "private" {
@@ -86,6 +99,43 @@ resource "aws_route_table_association" "private" {
   route_table_id = aws_route_table.private.id
 }
 
+# --- optional VPC endpoints (use with an ECR image; they cannot reach GHCR)
+resource "aws_security_group" "endpoints" {
+  count       = var.enable_endpoints ? 1 : 0
+  name        = "${var.name}-endpoints"
+  description = "HTTPS from inside the VPC to interface endpoints"
+  vpc_id      = aws_vpc.this.id
+  ingress {
+    description = "HTTPS from the VPC"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = [var.cidr]
+  }
+}
+
+resource "aws_vpc_endpoint" "interface" {
+  for_each            = var.enable_endpoints ? toset(["ecr.api", "ecr.dkr", "ssm", "ssmmessages", "ec2messages"]) : toset([])
+  vpc_id              = aws_vpc.this.id
+  service_name        = "com.amazonaws.${var.region}.${each.key}"
+  vpc_endpoint_type   = "Interface"
+  subnet_ids          = aws_subnet.private[*].id
+  security_group_ids  = [aws_security_group.endpoints[0].id]
+  private_dns_enabled = true
+  tags                = { Name = "${var.name}-${each.key}" }
+}
+
+# ECR stores image layers in S3, so the gateway endpoint (free) is needed too
+resource "aws_vpc_endpoint" "s3" {
+  count             = var.enable_endpoints ? 1 : 0
+  vpc_id            = aws_vpc.this.id
+  service_name      = "com.amazonaws.${var.region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = [aws_route_table.private.id]
+  tags              = { Name = "${var.name}-s3" }
+}
+
 output "vpc_id" { value = aws_vpc.this.id }
+output "vpc_cidr" { value = aws_vpc.this.cidr_block }
 output "public_subnet_ids" { value = aws_subnet.public[*].id }
 output "private_subnet_ids" { value = aws_subnet.private[*].id }

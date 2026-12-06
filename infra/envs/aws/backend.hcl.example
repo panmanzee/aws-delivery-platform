@@ -1,0 +1,6 @@
+# copy to backend.hcl and use your own bucket name (no secrets in this file)
+bucket         = "<your-unique-state-bucket>"
+key            = "envs/aws/terraform.tfstate"
+region         = "ap-southeast-1"
+dynamodb_table = "adp-tf-lock"
+encrypt        = true

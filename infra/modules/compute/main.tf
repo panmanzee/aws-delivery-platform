@@ -1,6 +1,11 @@
 # EC2 per AZ + optional ALB
 variable "name" { type = string }
+variable "region" { type = string }
 variable "vpc_id" { type = string }
+variable "vpc_cidr" {
+  description = "Used to allow DNS (port 53) to the VPC resolver"
+  type        = string
+}
 variable "public_subnet_ids" { type = list(string) }
 variable "private_subnet_ids" { type = list(string) }
 variable "ami_id" { type = string }
@@ -8,45 +13,108 @@ variable "instance_type" {
   type    = string
   default = "t3.micro"
 }
-variable "image" { type = string }
+variable "image" {
+  description = "Container image. If it lives in ECR, user_data logs in to ECR before docker run."
+  type        = string
+}
 variable "create_alb" {
   type    = bool
   default = true
 }
+variable "certificate_arn" {
+  description = "ACM certificate ARN. Empty = HTTP only (default). Set = HTTPS listener on 443 and port 80 redirects to it."
+  type        = string
+  default     = ""
+}
 
+locals {
+  image_registry = split("/", var.image)[0]
+  uses_ecr       = can(regex("\\.dkr\\.ecr\\.", local.image_registry))
+  https          = var.create_alb && var.certificate_arn != ""
+}
+
+# --- security groups: rules are separate resources because the two groups refer to each other
 resource "aws_security_group" "alb" {
-  name   = "${var.name}-alb"
-  vpc_id = var.vpc_id
-  ingress {
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  name        = "${var.name}-alb"
+  description = "ALB: internet in, app out"
+  vpc_id      = var.vpc_id
 }
 
 resource "aws_security_group" "app" {
-  name   = "${var.name}-app"
-  vpc_id = var.vpc_id
-  ingress {
-    description     = "app from alb only"
-    from_port       = 8080
-    to_port         = 8080
-    protocol        = "tcp"
-    security_groups = [aws_security_group.alb.id]
-  }
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  name        = "${var.name}-app"
+  description = "App: ALB in, registry and DNS out"
+  vpc_id      = var.vpc_id
+}
+
+resource "aws_security_group_rule" "alb_http_in" {
+  type              = "ingress"
+  security_group_id = aws_security_group.alb.id
+  description       = "HTTP from the internet"
+  from_port         = 80
+  to_port           = 80
+  protocol          = "tcp"
+  cidr_blocks       = ["0.0.0.0/0"]
+}
+
+resource "aws_security_group_rule" "alb_https_in" {
+  count             = local.https ? 1 : 0
+  type              = "ingress"
+  security_group_id = aws_security_group.alb.id
+  description       = "HTTPS from the internet"
+  from_port         = 443
+  to_port           = 443
+  protocol          = "tcp"
+  cidr_blocks       = ["0.0.0.0/0"]
+}
+
+resource "aws_security_group_rule" "alb_to_app" {
+  type                     = "egress"
+  security_group_id        = aws_security_group.alb.id
+  description              = "ALB to app on 8080 only"
+  from_port                = 8080
+  to_port                  = 8080
+  protocol                 = "tcp"
+  source_security_group_id = aws_security_group.app.id
+}
+
+resource "aws_security_group_rule" "app_from_alb" {
+  type                     = "ingress"
+  security_group_id        = aws_security_group.app.id
+  description              = "app from alb only"
+  from_port                = 8080
+  to_port                  = 8080
+  protocol                 = "tcp"
+  source_security_group_id = aws_security_group.alb.id
+}
+
+resource "aws_security_group_rule" "app_https_out" {
+  type              = "egress"
+  security_group_id = aws_security_group.app.id
+  description       = "HTTPS out: container registry, SSM, package repos"
+  from_port         = 443
+  to_port           = 443
+  protocol          = "tcp"
+  cidr_blocks       = ["0.0.0.0/0"]
+}
+
+resource "aws_security_group_rule" "app_dns_udp_out" {
+  type              = "egress"
+  security_group_id = aws_security_group.app.id
+  description       = "DNS to the VPC resolver"
+  from_port         = 53
+  to_port           = 53
+  protocol          = "udp"
+  cidr_blocks       = [var.vpc_cidr]
+}
+
+resource "aws_security_group_rule" "app_dns_tcp_out" {
+  type              = "egress"
+  security_group_id = aws_security_group.app.id
+  description       = "DNS over TCP to the VPC resolver"
+  from_port         = 53
+  to_port           = 53
+  protocol          = "tcp"
+  cidr_blocks       = [var.vpc_cidr]
 }
 
 resource "aws_iam_role" "app" {
@@ -77,16 +145,23 @@ resource "aws_iam_instance_profile" "app" {
 }
 
 resource "aws_instance" "app" {
-  count                  = length(var.private_subnet_ids)
-  ami                    = var.ami_id
-  instance_type          = var.instance_type
-  subnet_id              = var.private_subnet_ids[count.index]
-  vpc_security_group_ids = [aws_security_group.app.id]
-  iam_instance_profile   = aws_iam_instance_profile.app.name
+  count                       = length(var.private_subnet_ids)
+  ami                         = var.ami_id
+  instance_type               = var.instance_type
+  subnet_id                   = var.private_subnet_ids[count.index]
+  vpc_security_group_ids      = [aws_security_group.app.id]
+  iam_instance_profile        = aws_iam_instance_profile.app.name
+  user_data_replace_on_change = true
   metadata_options { http_tokens = "required" }
+  # Needs outbound HTTPS (NAT gateway or VPC endpoints) to install docker and pull the image.
   user_data = <<-EOT
     #!/bin/bash
-    dnf install -y docker && systemctl enable --now docker
+    set -euo pipefail
+    dnf install -y docker
+    systemctl enable --now docker
+    %{if local.uses_ecr~}
+    aws ecr get-login-password --region ${var.region} | docker login --username AWS --password-stdin ${local.image_registry}
+    %{endif~}
     docker run -d --restart always -p 8080:8080 ${var.image}
   EOT
   tags      = { Name = "${var.name}-app-${count.index}" }
@@ -121,6 +196,27 @@ resource "aws_lb_listener" "http" {
   port              = 80
   protocol          = "HTTP"
   default_action {
+    type             = local.https ? "redirect" : "forward"
+    target_group_arn = local.https ? null : aws_lb_target_group.app[0].arn
+    dynamic "redirect" {
+      for_each = local.https ? [1] : []
+      content {
+        port        = "443"
+        protocol    = "HTTPS"
+        status_code = "HTTP_301"
+      }
+    }
+  }
+}
+
+resource "aws_lb_listener" "https" {
+  count             = local.https ? 1 : 0
+  load_balancer_arn = aws_lb.this[0].arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn   = var.certificate_arn
+  default_action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.app[0].arn
   }
@@ -129,3 +225,4 @@ resource "aws_lb_listener" "http" {
 output "instance_ids" { value = aws_instance.app[*].id }
 output "app_sg_id" { value = aws_security_group.app.id }
 output "alb_dns" { value = var.create_alb ? aws_lb.this[0].dns_name : null }
+output "target_group_arn" { value = var.create_alb ? aws_lb_target_group.app[0].arn : null }
