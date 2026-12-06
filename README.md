@@ -17,6 +17,7 @@ flowchart LR
   prom[Prometheus<br/>SLO rules] -->|scrape /metrics| pods
   prom --> graf[Grafana dashboard]
   prom -->|AvailabilityFastBurn| page[alert]
+  ci --> iac[Trivy config + shellcheck]
   ci --> ls[LocalStack: terraform apply<br/>VPC 2 AZ, EC2, IAM, OIDC, S3 state + lock]
   ci -. manual .-> deploy[deploy.yml OIDC to AWS<br/>never run]
 ```
@@ -30,14 +31,15 @@ flowchart LR
 | `Dockerfile` | multi-stage, python 3.12 slim, runs as uid 10001 |
 | `infra/bootstrap` | S3 state bucket (versioned, encrypted, public access blocked) + DynamoDB lock table |
 | `infra/modules/vpc` | VPC, 2 public + 2 private subnets in 2 AZ, IGW, route tables, NAT behind `enable_nat` and VPC endpoints behind `enable_endpoints` (both off by default, cost: [ADR 0004](docs/adr/0004-nat-vs-vpc-endpoints.md)) |
-| `infra/modules/compute` | SGs (ALB can only reach the app on 8080; app only reachable from the ALB, egress only 443 + DNS), IAM role + instance profile, 1 EC2 per private subnet (IMDSv2, ECR login in `user_data` when the image is in ECR), ALB with optional HTTPS listener |
+| `infra/modules/compute` | SGs (ALB can only reach the app on 8080; app only reachable from the ALB, egress only 443 + DNS), IAM role + instance profile (pull access to the one ECR repository, only when the image is in ECR), 1 EC2 per private subnet (IMDSv2, encrypted root volume, ECR login in `user_data`), ALB with optional HTTPS listener |
 | `infra/modules/ecr` | immutable tags, scan on push, lifecycle |
-| `infra/modules/github-oidc` | GitHub OIDC provider + deploy role. Trust: exactly `environment:prod` of this repo (branch limit is set on the GitHub environment, see [ADR 0005](docs/adr/0005-oidc-instead-of-access-keys.md)). Permissions: push to one ECR repository |
+| `infra/modules/github-oidc` | GitHub OIDC provider + deploy role. Trust: exactly `environment:prod` of this repo (branch limit is set on the GitHub environment, see [ADR 0005](docs/adr/0005-oidc-instead-of-access-keys.md)). Permissions: push to one ECR repository; a second role with `ReadOnlyAccess` for `terraform plan` |
 | `infra/envs/localstack` | wires the modules, S3 backend on LocalStack |
 | `infra/envs/aws` | real-AWS wiring (NAT or endpoints, ECR, budget alarm). Validated only, never applied |
-| `.github/workflows/ci.yml` | lint, tests, image build + Trivy, terraform fmt/validate, promtool, LocalStack apply. Actions and images are pinned to SHAs/digests |
-| `.github/workflows/deploy.yml` | OIDC deploy with `aws-actions/configure-aws-credentials` (manual, skipped without `AWS_ROLE_ARN`) |
-| `monitoring/rules` | SLO rules (99.5% availability, multi-window burn; p95 < 300 ms) + promtool tests |
+| `.github/workflows/ci.yml` | lint, tests, image build + Trivy + container smoke test, terraform fmt/validate, Trivy IaC scan, shellcheck, promtool, LocalStack apply. `bump` runs only when all of them pass, one at a time (`concurrency`). Docs-only pushes skip it ([`docs.yml`](.github/workflows/docs.yml) checks links instead). Actions and images are pinned to SHAs/digests |
+| `.github/workflows/deploy.yml` | OIDC push to ECR + `terraform plan` of `infra/envs/aws` with a separate read-only role (manual; skipped without `AWS_ROLE_ARN`, plan skipped without `AWS_PLAN_ROLE_ARN`, `TF_STATE_BUCKET`, `BUDGET_EMAIL`) |
+| `monitoring/rules` | SLO rules (99.5% availability, multi-window burn; p95 < 300 ms; both ignore `/healthz` probes) + promtool tests |
+| `scripts/` | `verify-all.sh` and the pieces CI shares with it: `smoke-test.sh`, `iac-scan.sh`, `shellcheck.sh`; plus `localstack-apply.sh`, `kind-argocd.sh` (kind and Argo CD manifest checksum-verified), `kind-monitoring.sh`, `drill-snapshot.sh`, `check-links.py` |
 | `k8s/base`, `k8s/argocd` | Deployment/Service (image tag set by CI via kustomize) + Argo CD Application |
 | `k8s/monitoring` | Prometheus, Grafana, load generator for kind |
 | `monitoring/grafana` | dashboard JSON |
@@ -45,12 +47,12 @@ flowchart LR
 
 ## Run it
 ```bash
-bash scripts/verify-all.sh        # lint, tests, image, smoke, Trivy, promtool, terraform fmt + validate, LocalStack apply
+bash scripts/verify-all.sh        # lint, tests, image, smoke, Trivy, IaC scan, shellcheck, promtool, terraform fmt + validate, LocalStack apply
 bash scripts/localstack-apply.sh  # only the Terraform part
 bash scripts/kind-argocd.sh       # kind + Argo CD, image pulled from GHCR
 bash scripts/kind-monitoring.sh   # Prometheus + Grafana + load generator in kind
 ```
-Needs docker, terraform >= 1.6, aws cli. Every script stops at the first failing step and exits non-zero (`set -euo pipefail`); `verify-all.sh` prints `ALL CHECKS PASSED` only when everything passed. Proof of both outcomes: `docs/evidence/verify-all.txt`.
+Needs a running docker (the script does not start one), terraform >= 1.6, python3 with venv (the pinned aws cli is installed into a venv from `requirements-verify.txt`). Every script in `scripts/` stops at the first failing step and exits non-zero (`set -euo pipefail`); `verify-all.sh` prints `ALL CHECKS PASSED` only when everything passed; `scripts/shellcheck.sh` (also run in CI) enforces `set -euo pipefail` and ShellCheck on every script. Both outcomes are in the evidence: `verify-all.txt` (full passing run) and `verify-all-fail.txt` (a deliberate lint failure stops the run, exit 1).
 
 ## Real vs emulated
 | Part | Status |
@@ -70,7 +72,7 @@ Needs docker, terraform >= 1.6, aws cli. Every script stops at the first failing
 | Incident drill | real: fault released through Git, alert fired, rollback through Git, alert cleared |
 
 ## Evidence
-Raw output in [`docs/evidence/`](docs/evidence), not edited. Run on WSL Ubuntu (docker, terraform, LocalStack 3.8) on 2026-12-06.
+Output of real runs in [`docs/evidence/`](docs/evidence). The files written by the scripts (`verify-all.sh` logs the whole run to `verify-all.txt`) are unedited `tee` output; `trivy-before-fix.txt`, `drill*.txt` and `verify-all-fail.txt` were captured from the separate runs they describe. Run on WSL Ubuntu (docker, terraform, LocalStack 3.8) on 2026-12-06.
 
 | Check | File | Result |
 |---|---|---|
@@ -78,10 +80,11 @@ Raw output in [`docs/evidence/`](docs/evidence), not edited. Run on WSL Ubuntu (
 | image build + smoke | `docker-build.txt`, `smoke.txt` | user 10001, `/healthz` ok, counter in `/metrics` |
 | Trivy, first scan | `trivy-before-fix.txt` | 3 HIGH in starlette 0.41.3 (via fastapi 0.115) + openssl HIGHs |
 | Trivy, after fix | `trivy.txt` | 0 HIGH/CRITICAL (fastapi 0.165.1, `apt-get upgrade` in image). The scan runs with `--exit-code 1`, so a finding fails `verify-all.sh` |
-| promtool | `promtool.txt` | 5 test groups pass, 4 rules valid |
+| promtool | `promtool.txt` | 6 test groups pass, 4 rules valid |
+| IaC scan, shellcheck | `iac-scan.txt`, `shellcheck.txt` | Trivy config on `infra/` and `k8s/`: 0 HIGH/CRITICAL (accepted findings carry a reason inline). shellcheck clean |
 | terraform fmt / validate | `tf-fmt.txt`, `tf-validate.txt` | ok for bootstrap, `envs/localstack` and `envs/aws` (written by `verify-all.sh`) |
 | bootstrap apply | `bootstrap-apply.txt` | 5 added (bucket, versioning, SSE, public block, lock table) |
-| main apply | `init.txt`, `apply.txt` | S3 backend on LocalStack, 29 added |
+| main apply | `init.txt`, `apply.txt` | S3 backend on LocalStack, 30 added |
 | AWS CLI check | `awslocal-verify.txt` | VPC, 4 subnets in 2 AZ, IGW, 2 instances in private subnets, SGs, IAM roles, OIDC provider, state object in S3, lock table ACTIVE |
 | kind + Argo CD | `kind-argocd.txt` | app Synced at commit 8ea0197, Healthy, `/healthz` ok inside pod |
 | GHCR + GitOps | `kind-argocd.txt` | Deployment image `ghcr.io/panmanzee/aws-delivery-platform:sha-bfe8b71`, pods 2/2 with dropped capabilities and seccomp |
@@ -89,7 +92,7 @@ Raw output in [`docs/evidence/`](docs/evidence), not edited. Run on WSL Ubuntu (
 | incident drill | `drill.txt`, `drill-attempt1.txt` | alert pending, firing, then cleared after `git revert` |
 | plan after apply | `plan-after-apply.txt` | exit 2: LocalStack does not return `metadata_options` (IMDSv2) on EC2, so Terraform sees drift each time. Emulator gap, not a code change |
 
-CI (GitHub Actions, `ci.yml`) runs the same checks plus the LocalStack apply as a service container; see the Actions tab.
+CI (GitHub Actions, `ci.yml`) runs the same checks, sharing the scripts for the smoke test, IaC scan and shellcheck, and runs the LocalStack apply as a service container; see the Actions tab.
 
 ## Read next
 - [`docs/LEARN.md`](docs/LEARN.md): the concepts in plain words, mapped to SAA-C03 and to files

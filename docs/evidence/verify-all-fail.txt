@@ -1,0 +1,10 @@
+== lint + tests
+app/__init__.py:1:8: F401 `os` imported but unused
+  |
+1 | import os
+  |        ^^ F401
+  |
+  = help: Remove unused import: `os`
+
+Found 1 error.
+verify-all exit=1

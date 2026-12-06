@@ -1,31 +1,1015 @@
-# verify-all.sh evidence (run on WSL, 2026-12-06)
-
-## 1. All steps pass -> exit 0 (tail of the run)
-== trivy (fails on fixable HIGH/CRITICAL)
-2026-12-06T16:33:27Z	INFO	[vulndb] Need to update DB
-2026-12-06T16:33:27Z	INFO	[vulndb] Downloading vulnerability DB...
-2026-12-06T16:33:27Z	INFO	[vulndb] Downloading artifact...	repo="mirror.gcr.io/aquasec/trivy-db:2"
-2026-12-06T16:34:12Z	INFO	[vulndb] Artifact successfully downloaded	repo="mirror.gcr.io/aquasec/trivy-db:2"
-2026-12-06T16:34:12Z	INFO	[vuln] Vulnerability scanning is enabled
-2026-12-06T16:34:12Z	INFO	[secret] Secret scanning is enabled
-2026-12-06T16:34:12Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
-2026-12-06T16:34:12Z	INFO	[secret] Please see also https://aquasecurity.github.io/trivy/v0.58/docs/scanner/secret#recommendation for faster secret detection
-2026-12-06T16:34:19Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="h11" version="0.16.0"
-2026-12-06T16:34:19Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="prometheus_client" version="0.21.1"
-2026-12-06T16:34:19Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="uvicorn" version="0.34.0"
-ALL CHECKS PASSED
-VERIFY_EXIT=0
-[pcjob] done, exit code 0
-
-## 2. Deliberate failure (unused import added to app/__init__.py, not committed) -> exit 1, script stops at the first failing step
-$ bash scripts/verify-all.sh; echo VERIFY_EXIT=$?
 == lint + tests
-app/__init__.py:1:8: F401 `os` imported but unused
-  |
-1 | import os
-  |        ^^ F401
-  |
-  = help: Remove unused import: `os`
+All checks passed!
+3 files already formatted
+.....                                                                    [100%]
+=============================== warnings summary ===============================
+../../../tmp/adp-venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py:10
+  /tmp/adp-venv/lib/python3.12/site-packages/fastapi/telemetry/_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
 
-Found 1 error.
-VERIFY_EXIT=1
+../../../tmp/adp-venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /tmp/adp-venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 2 warnings in 1.03s
+== image + smoke test
+ ---> Running in 4ab888841c30
+ ---> Removed intermediate container 4ab888841c30
+ ---> a69266e5a973
+Successfully built a69266e5a973
+Successfully tagged delivery-api:local
+size=53564508 user=10001
+{"status":"ok"}
+http_requests_total{code="200",path="/healthz"} 2.0
+http_requests_total{code="200",path="/"} 1.0
+user=10001
+== trivy (fails on fixable HIGH/CRITICAL)
+2026-12-06T18:17:51Z	INFO	[vulndb] Need to update DB
+2026-12-06T18:17:51Z	INFO	[vulndb] Downloading vulnerability DB...
+2026-12-06T18:17:51Z	INFO	[vulndb] Downloading artifact...	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-12-06T18:18:42Z	INFO	[vulndb] Artifact successfully downloaded	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-12-06T18:18:42Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-06T18:18:42Z	INFO	[secret] Secret scanning is enabled
+2026-12-06T18:18:42Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-12-06T18:18:42Z	INFO	[secret] Please see also https://aquasecurity.github.io/trivy/v0.58/docs/scanner/secret#recommendation for faster secret detection
+2026-12-06T18:18:52Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="h11" version="0.16.0"
+2026-12-06T18:18:52Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="prometheus_client" version="0.21.1"
+2026-12-06T18:18:52Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="uvicorn" version="0.34.0"
+2026-12-06T18:18:52Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="pip" version="25.0.1"
+2026-12-06T18:18:53Z	INFO	Detected OS	family="debian" version="13.8"
+2026-12-06T18:18:53Z	INFO	[debian] Detecting vulnerabilities...	os_version="13" pkg_num=87
+2026-12-06T18:18:53Z	INFO	Number of language-specific files	num=1
+2026-12-06T18:18:53Z	INFO	[python-pkg] Detecting vulnerabilities...
+2026-12-06T18:18:53Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://aquasecurity.github.io/trivy/v0.58/docs/scanner/vulnerability#severity-selection for details.
+
+delivery-api:local (debian 13.8)
+================================
+Total: 0 (HIGH: 0, CRITICAL: 0)
+
+== static IaC scan (trivy config)
+== trivy config infra
+== trivy config k8s
+== shellcheck
+shellcheck: ok
+== promtool
+Checking slo.yml
+  SUCCESS: 4 rules found
+
+  SUCCESS
+
+== terraform fmt + validate
+Success! The configuration is valid.
+
+Success! The configuration is valid.
+
+Success! The configuration is valid.
+
+== localstack apply
+aws_s3_bucket.state: Refreshing state... [id=adp-tfstate]
+aws_dynamodb_table.lock: Refreshing state... [id=adp-tf-lock]
+aws_s3_bucket_public_access_block.state: Refreshing state... [id=adp-tfstate]
+aws_s3_bucket_server_side_encryption_configuration.state: Refreshing state... [id=adp-tfstate]
+aws_s3_bucket_versioning.state: Refreshing state... [id=adp-tfstate]
+
+Note: Objects have changed outside of Terraform
+
+Terraform detected the following changes made outside of Terraform since the
+last "terraform apply" which may have affected this plan:
+
+  # aws_s3_bucket.state has been deleted
+  - resource "aws_s3_bucket" "state" {
+      - id                          = "adp-tfstate" -> null
+        # (13 unchanged attributes hidden)
+
+        # (3 unchanged blocks hidden)
+    }
+
+
+Unless you have made equivalent changes to your configuration, or ignored the
+relevant attributes using ignore_changes, the following plan may include
+actions to undo or respond to these changes.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # aws_dynamodb_table.lock will be created
+  + resource "aws_dynamodb_table" "lock" {
+      + arn              = (known after apply)
+      + billing_mode     = "PAY_PER_REQUEST"
+      + hash_key         = "LockID"
+      + id               = (known after apply)
+      + name             = "adp-tf-lock"
+      + read_capacity    = (known after apply)
+      + stream_arn       = (known after apply)
+      + stream_label     = (known after apply)
+      + stream_view_type = (known after apply)
+      + tags_all         = (known after apply)
+      + write_capacity   = (known after apply)
+
+      + attribute {
+          + name = "LockID"
+          + type = "S"
+        }
+
+      + point_in_time_recovery (known after apply)
+
+      + server_side_encryption (known after apply)
+
+      + ttl (known after apply)
+    }
+
+  # aws_s3_bucket.state will be created
+  + resource "aws_s3_bucket" "state" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = "adp-tfstate"
+      + bucket_domain_name          = (known after apply)
+      + bucket_prefix               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = false
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = (known after apply)
+      + request_payer               = (known after apply)
+      + tags_all                    = (known after apply)
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # aws_s3_bucket_public_access_block.state will be created
+  + resource "aws_s3_bucket_public_access_block" "state" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + restrict_public_buckets = true
+    }
+
+  # aws_s3_bucket_server_side_encryption_configuration.state will be created
+  + resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+
+      + rule {
+          + apply_server_side_encryption_by_default {
+              + sse_algorithm     = "AES256"
+                # (1 unchanged attribute hidden)
+            }
+        }
+    }
+
+  # aws_s3_bucket_versioning.state will be created
+  + resource "aws_s3_bucket_versioning" "state" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+
+      + versioning_configuration {
+          + mfa_delete = (known after apply)
+          + status     = "Enabled"
+        }
+    }
+
+Plan: 5 to add, 0 to change, 0 to destroy.
+aws_s3_bucket.state: Creating...
+aws_dynamodb_table.lock: Creating...
+aws_s3_bucket.state: Creation complete after 1s [id=adp-tfstate]
+aws_s3_bucket_public_access_block.state: Creating...
+aws_s3_bucket_versioning.state: Creating...
+aws_s3_bucket_server_side_encryption_configuration.state: Creating...
+aws_s3_bucket_public_access_block.state: Creation complete after 0s [id=adp-tfstate]
+aws_s3_bucket_server_side_encryption_configuration.state: Creation complete after 0s [id=adp-tfstate]
+aws_dynamodb_table.lock: Creation complete after 2s [id=adp-tf-lock]
+aws_s3_bucket_versioning.state: Creation complete after 1s [id=adp-tfstate]
+
+Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+lock_table = "adp-tf-lock"
+state_bucket = "adp-tfstate"
+Initializing the backend...
+
+Successfully configured the backend "s3"! Terraform will automatically
+use this backend unless the backend configuration changes.
+Initializing modules...
+Initializing provider plugins...
+- Reusing previous version of hashicorp/aws from the dependency lock file
+- Using previously-installed hashicorp/aws v5.100.0
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # module.compute.aws_iam_instance_profile.app will be created
+  + resource "aws_iam_instance_profile" "app" {
+      + arn         = (known after apply)
+      + create_date = (known after apply)
+      + id          = (known after apply)
+      + name        = "adp-ec2"
+      + name_prefix = (known after apply)
+      + path        = "/"
+      + role        = "adp-ec2"
+      + tags_all    = (known after apply)
+      + unique_id   = (known after apply)
+    }
+
+  # module.compute.aws_iam_role.app will be created
+  + resource "aws_iam_role" "app" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ec2.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "adp-ec2"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = (known after apply)
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.compute.aws_iam_role_policy_attachment.ssm will be created
+  + resource "aws_iam_role_policy_attachment" "ssm" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+      + role       = "adp-ec2"
+    }
+
+  # module.compute.aws_instance.app[0] will be created
+  + resource "aws_instance" "app" {
+      + ami                                  = "ami-df5de72bdb3b"
+      + arn                                  = (known after apply)
+      + associate_public_ip_address          = (known after apply)
+      + availability_zone                    = (known after apply)
+      + cpu_core_count                       = (known after apply)
+      + cpu_threads_per_core                 = (known after apply)
+      + disable_api_stop                     = (known after apply)
+      + disable_api_termination              = (known after apply)
+      + ebs_optimized                        = (known after apply)
+      + enable_primary_ipv6                  = (known after apply)
+      + get_password_data                    = false
+      + host_id                              = (known after apply)
+      + host_resource_group_arn              = (known after apply)
+      + iam_instance_profile                 = "adp-ec2"
+      + id                                   = (known after apply)
+      + instance_initiated_shutdown_behavior = (known after apply)
+      + instance_lifecycle                   = (known after apply)
+      + instance_state                       = (known after apply)
+      + instance_type                        = "t3.micro"
+      + ipv6_address_count                   = (known after apply)
+      + ipv6_addresses                       = (known after apply)
+      + key_name                             = (known after apply)
+      + monitoring                           = (known after apply)
+      + outpost_arn                          = (known after apply)
+      + password_data                        = (known after apply)
+      + placement_group                      = (known after apply)
+      + placement_partition_number           = (known after apply)
+      + primary_network_interface_id         = (known after apply)
+      + private_dns                          = (known after apply)
+      + private_ip                           = (known after apply)
+      + public_dns                           = (known after apply)
+      + public_ip                            = (known after apply)
+      + secondary_private_ips                = (known after apply)
+      + security_groups                      = (known after apply)
+      + source_dest_check                    = true
+      + spot_instance_request_id             = (known after apply)
+      + subnet_id                            = (known after apply)
+      + tags                                 = {
+          + "Name" = "adp-app-0"
+        }
+      + tags_all                             = {
+          + "Name" = "adp-app-0"
+        }
+      + tenancy                              = (known after apply)
+      + user_data                            = "c9ba6b0428087d75ed411b928f370bcf016720ac"
+      + user_data_base64                     = (known after apply)
+      + user_data_replace_on_change          = true
+      + vpc_security_group_ids               = (known after apply)
+
+      + capacity_reservation_specification (known after apply)
+
+      + cpu_options (known after apply)
+
+      + ebs_block_device (known after apply)
+
+      + enclave_options (known after apply)
+
+      + ephemeral_block_device (known after apply)
+
+      + instance_market_options (known after apply)
+
+      + maintenance_options (known after apply)
+
+      + metadata_options {
+          + http_endpoint               = "enabled"
+          + http_protocol_ipv6          = "disabled"
+          + http_put_response_hop_limit = (known after apply)
+          + http_tokens                 = "required"
+          + instance_metadata_tags      = (known after apply)
+        }
+
+      + network_interface (known after apply)
+
+      + private_dns_name_options (known after apply)
+
+      + root_block_device (known after apply)
+    }
+
+  # module.compute.aws_instance.app[1] will be created
+  + resource "aws_instance" "app" {
+      + ami                                  = "ami-df5de72bdb3b"
+      + arn                                  = (known after apply)
+      + associate_public_ip_address          = (known after apply)
+      + availability_zone                    = (known after apply)
+      + cpu_core_count                       = (known after apply)
+      + cpu_threads_per_core                 = (known after apply)
+      + disable_api_stop                     = (known after apply)
+      + disable_api_termination              = (known after apply)
+      + ebs_optimized                        = (known after apply)
+      + enable_primary_ipv6                  = (known after apply)
+      + get_password_data                    = false
+      + host_id                              = (known after apply)
+      + host_resource_group_arn              = (known after apply)
+      + iam_instance_profile                 = "adp-ec2"
+      + id                                   = (known after apply)
+      + instance_initiated_shutdown_behavior = (known after apply)
+      + instance_lifecycle                   = (known after apply)
+      + instance_state                       = (known after apply)
+      + instance_type                        = "t3.micro"
+      + ipv6_address_count                   = (known after apply)
+      + ipv6_addresses                       = (known after apply)
+      + key_name                             = (known after apply)
+      + monitoring                           = (known after apply)
+      + outpost_arn                          = (known after apply)
+      + password_data                        = (known after apply)
+      + placement_group                      = (known after apply)
+      + placement_partition_number           = (known after apply)
+      + primary_network_interface_id         = (known after apply)
+      + private_dns                          = (known after apply)
+      + private_ip                           = (known after apply)
+      + public_dns                           = (known after apply)
+      + public_ip                            = (known after apply)
+      + secondary_private_ips                = (known after apply)
+      + security_groups                      = (known after apply)
+      + source_dest_check                    = true
+      + spot_instance_request_id             = (known after apply)
+      + subnet_id                            = (known after apply)
+      + tags                                 = {
+          + "Name" = "adp-app-1"
+        }
+      + tags_all                             = {
+          + "Name" = "adp-app-1"
+        }
+      + tenancy                              = (known after apply)
+      + user_data                            = "c9ba6b0428087d75ed411b928f370bcf016720ac"
+      + user_data_base64                     = (known after apply)
+      + user_data_replace_on_change          = true
+      + vpc_security_group_ids               = (known after apply)
+
+      + capacity_reservation_specification (known after apply)
+
+      + cpu_options (known after apply)
+
+      + ebs_block_device (known after apply)
+
+      + enclave_options (known after apply)
+
+      + ephemeral_block_device (known after apply)
+
+      + instance_market_options (known after apply)
+
+      + maintenance_options (known after apply)
+
+      + metadata_options {
+          + http_endpoint               = "enabled"
+          + http_protocol_ipv6          = "disabled"
+          + http_put_response_hop_limit = (known after apply)
+          + http_tokens                 = "required"
+          + instance_metadata_tags      = (known after apply)
+        }
+
+      + network_interface (known after apply)
+
+      + private_dns_name_options (known after apply)
+
+      + root_block_device (known after apply)
+    }
+
+  # module.compute.aws_security_group.alb will be created
+  + resource "aws_security_group" "alb" {
+      + arn                    = (known after apply)
+      + description            = "ALB: internet in, app out"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "adp-alb"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags_all               = (known after apply)
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.compute.aws_security_group.app will be created
+  + resource "aws_security_group" "app" {
+      + arn                    = (known after apply)
+      + description            = "App: ALB in, registry and DNS out"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "adp-app"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags_all               = (known after apply)
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.compute.aws_security_group_rule.alb_http_in will be created
+  + resource "aws_security_group_rule" "alb_http_in" {
+      + cidr_blocks              = [
+          + "0.0.0.0/0",
+        ]
+      + description              = "HTTP from the internet"
+      + from_port                = 80
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 80
+      + type                     = "ingress"
+    }
+
+  # module.compute.aws_security_group_rule.alb_to_app will be created
+  + resource "aws_security_group_rule" "alb_to_app" {
+      + description              = "ALB to app on 8080 only"
+      + from_port                = 8080
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 8080
+      + type                     = "egress"
+    }
+
+  # module.compute.aws_security_group_rule.app_dns_tcp_out will be created
+  + resource "aws_security_group_rule" "app_dns_tcp_out" {
+      + cidr_blocks              = [
+          + "10.20.0.0/16",
+        ]
+      + description              = "DNS over TCP to the VPC resolver"
+      + from_port                = 53
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 53
+      + type                     = "egress"
+    }
+
+  # module.compute.aws_security_group_rule.app_dns_udp_out will be created
+  + resource "aws_security_group_rule" "app_dns_udp_out" {
+      + cidr_blocks              = [
+          + "10.20.0.0/16",
+        ]
+      + description              = "DNS to the VPC resolver"
+      + from_port                = 53
+      + id                       = (known after apply)
+      + protocol                 = "udp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 53
+      + type                     = "egress"
+    }
+
+  # module.compute.aws_security_group_rule.app_from_alb will be created
+  + resource "aws_security_group_rule" "app_from_alb" {
+      + description              = "app from alb only"
+      + from_port                = 8080
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 8080
+      + type                     = "ingress"
+    }
+
+  # module.compute.aws_security_group_rule.app_https_out will be created
+  + resource "aws_security_group_rule" "app_https_out" {
+      + cidr_blocks              = [
+          + "0.0.0.0/0",
+        ]
+      + description              = "HTTPS out: container registry, SSM, package repos"
+      + from_port                = 443
+      + id                       = (known after apply)
+      + protocol                 = "tcp"
+      + security_group_id        = (known after apply)
+      + security_group_rule_id   = (known after apply)
+      + self                     = false
+      + source_security_group_id = (known after apply)
+      + to_port                  = 443
+      + type                     = "egress"
+    }
+
+  # module.github_oidc.aws_iam_openid_connect_provider.github will be created
+  + resource "aws_iam_openid_connect_provider" "github" {
+      + arn             = (known after apply)
+      + client_id_list  = [
+          + "sts.amazonaws.com",
+        ]
+      + id              = (known after apply)
+      + tags_all        = (known after apply)
+      + thumbprint_list = [
+          + "6938fd4d98bab03faadb97b34396831e3780aea1",
+        ]
+      + url             = "https://token.actions.githubusercontent.com"
+    }
+
+  # module.github_oidc.aws_iam_role.deploy will be created
+  + resource "aws_iam_role" "deploy" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = (known after apply)
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "adp-github-deploy"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = (known after apply)
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.github_oidc.aws_iam_role.plan will be created
+  + resource "aws_iam_role" "plan" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = (known after apply)
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "adp-github-deploy-plan"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = (known after apply)
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.github_oidc.aws_iam_role_policy.deploy will be created
+  + resource "aws_iam_role_policy" "deploy" {
+      + id          = (known after apply)
+      + name        = "ecr-push"
+      + name_prefix = (known after apply)
+      + policy      = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action   = [
+                          + "ecr:GetAuthorizationToken",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                      + Sid      = "LoginToken"
+                    },
+                  + {
+                      + Action   = [
+                          + "ecr:BatchCheckLayerAvailability",
+                          + "ecr:InitiateLayerUpload",
+                          + "ecr:UploadLayerPart",
+                          + "ecr:CompleteLayerUpload",
+                          + "ecr:PutImage",
+                          + "ecr:BatchGetImage",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:ecr:ap-southeast-1:000000000000:repository/delivery-api"
+                      + Sid      = "PushToOneRepository"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + role        = (known after apply)
+    }
+
+  # module.github_oidc.aws_iam_role_policy_attachment.plan_read will be created
+  + resource "aws_iam_role_policy_attachment" "plan_read" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+      + role       = "adp-github-deploy-plan"
+    }
+
+  # module.vpc.aws_internet_gateway.this will be created
+  + resource "aws_internet_gateway" "this" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + owner_id = (known after apply)
+      + tags     = {
+          + "Name" = "adp-igw"
+        }
+      + tags_all = {
+          + "Name" = "adp-igw"
+        }
+      + vpc_id   = (known after apply)
+    }
+
+  # module.vpc.aws_route_table.private will be created
+  + resource "aws_route_table" "private" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + route            = (known after apply)
+      + tags             = {
+          + "Name" = "adp-private"
+        }
+      + tags_all         = {
+          + "Name" = "adp-private"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.vpc.aws_route_table.public will be created
+  + resource "aws_route_table" "public" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + gateway_id                 = (known after apply)
+                # (11 unchanged attributes hidden)
+            },
+        ]
+      + tags             = {
+          + "Name" = "adp-public"
+        }
+      + tags_all         = {
+          + "Name" = "adp-public"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.vpc.aws_route_table_association.private[0] will be created
+  + resource "aws_route_table_association" "private" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.vpc.aws_route_table_association.private[1] will be created
+  + resource "aws_route_table_association" "private" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.vpc.aws_route_table_association.public[0] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.vpc.aws_route_table_association.public[1] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.vpc.aws_subnet.private[0] will be created
+  + resource "aws_subnet" "private" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-southeast-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.10.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "adp-private-ap-southeast-1a"
+          + "tier" = "private"
+        }
+      + tags_all                                       = {
+          + "Name" = "adp-private-ap-southeast-1a"
+          + "tier" = "private"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.vpc.aws_subnet.private[1] will be created
+  + resource "aws_subnet" "private" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-southeast-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.11.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "adp-private-ap-southeast-1b"
+          + "tier" = "private"
+        }
+      + tags_all                                       = {
+          + "Name" = "adp-private-ap-southeast-1b"
+          + "tier" = "private"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.vpc.aws_subnet.public[0] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-southeast-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.0.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "adp-public-ap-southeast-1a"
+          + "tier" = "public"
+        }
+      + tags_all                                       = {
+          + "Name" = "adp-public-ap-southeast-1a"
+          + "tier" = "public"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.vpc.aws_subnet.public[1] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "ap-southeast-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.1.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Name" = "adp-public-ap-southeast-1b"
+          + "tier" = "public"
+        }
+      + tags_all                                       = {
+          + "Name" = "adp-public-ap-southeast-1b"
+          + "tier" = "public"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.vpc.aws_vpc.this will be created
+  + resource "aws_vpc" "this" {
+      + arn                                  = (known after apply)
+      + cidr_block                           = "10.20.0.0/16"
+      + default_network_acl_id               = (known after apply)
+      + default_route_table_id               = (known after apply)
+      + default_security_group_id            = (known after apply)
+      + dhcp_options_id                      = (known after apply)
+      + enable_dns_hostnames                 = true
+      + enable_dns_support                   = true
+      + enable_network_address_usage_metrics = (known after apply)
+      + id                                   = (known after apply)
+      + instance_tenancy                     = "default"
+      + ipv6_association_id                  = (known after apply)
+      + ipv6_cidr_block                      = (known after apply)
+      + ipv6_cidr_block_network_border_group = (known after apply)
+      + main_route_table_id                  = (known after apply)
+      + owner_id                             = (known after apply)
+      + tags                                 = {
+          + "Name" = "adp"
+        }
+      + tags_all                             = {
+          + "Name" = "adp"
+        }
+    }
+
+Plan: 30 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + deploy_role_arn  = (known after apply)
+  + instance_ids     = [
+      + (known after apply),
+      + (known after apply),
+    ]
+  + plan_role_arn    = (known after apply)
+  + private_subnets  = [
+      + (known after apply),
+      + (known after apply),
+    ]
+  + public_subnets   = [
+      + (known after apply),
+      + (known after apply),
+    ]
+  + vpc_id           = (known after apply)
+module.github_oidc.aws_iam_openid_connect_provider.github: Creating...
+module.compute.aws_iam_role.app: Creating...
+module.vpc.aws_vpc.this: Creating...
+module.github_oidc.aws_iam_openid_connect_provider.github: Creation complete after 1s [id=arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com]
+module.github_oidc.aws_iam_role.plan: Creating...
+module.compute.aws_iam_role.app: Creation complete after 1s [id=adp-ec2]
+module.compute.aws_iam_role_policy_attachment.ssm: Creating...
+module.github_oidc.aws_iam_role.plan: Creation complete after 0s [id=adp-github-deploy-plan]
+module.github_oidc.aws_iam_role_policy_attachment.plan_read: Creating...
+module.compute.aws_iam_role_policy_attachment.ssm: Creation complete after 0s [id=adp-ec2-20261206182316402900000001]
+module.github_oidc.aws_iam_role_policy_attachment.plan_read: Creation complete after 0s [id=adp-github-deploy-plan-20261206182316419700000002]
+module.github_oidc.aws_iam_role.deploy: Creating...
+module.compute.aws_iam_instance_profile.app: Creating...
+module.github_oidc.aws_iam_role.deploy: Creation complete after 1s [id=adp-github-deploy]
+module.github_oidc.aws_iam_role_policy.deploy: Creating...
+module.github_oidc.aws_iam_role_policy.deploy: Creation complete after 0s [id=adp-github-deploy:ecr-push]
+module.compute.aws_iam_instance_profile.app: Creation complete after 5s [id=adp-ec2]
+module.vpc.aws_vpc.this: Still creating... [10s elapsed]
+module.vpc.aws_vpc.this: Creation complete after 15s [id=vpc-53636d9b]
+module.vpc.aws_internet_gateway.this: Creating...
+module.vpc.aws_subnet.public[1]: Creating...
+module.compute.aws_security_group.app: Creating...
+module.vpc.aws_subnet.public[0]: Creating...
+module.compute.aws_security_group.alb: Creating...
+module.vpc.aws_subnet.public[1]: Creation complete after 0s [id=subnet-00494c36]
+module.vpc.aws_subnet.public[0]: Creation complete after 0s [id=subnet-35d477c7]
+module.vpc.aws_subnet.private[0]: Creating...
+module.vpc.aws_subnet.private[0]: Creation complete after 0s [id=subnet-f7ab6647]
+module.vpc.aws_subnet.private[1]: Creating...
+module.vpc.aws_internet_gateway.this: Creation complete after 0s [id=igw-761df6e5]
+module.vpc.aws_route_table.private: Creating...
+module.vpc.aws_route_table.public: Creating...
+module.compute.aws_security_group.alb: Creation complete after 1s [id=sg-9cf929845caa21b13]
+module.vpc.aws_route_table.private: Creation complete after 1s [id=rtb-0ced37f8]
+module.compute.aws_security_group.app: Creation complete after 1s [id=sg-127fa4e24f4465b02]
+module.compute.aws_security_group_rule.alb_http_in: Creating...
+module.vpc.aws_route_table.public: Creation complete after 1s [id=rtb-aeb29c12]
+module.vpc.aws_subnet.private[1]: Creation complete after 1s [id=subnet-6f72e5e2]
+module.vpc.aws_route_table_association.private[0]: Creating...
+module.compute.aws_security_group_rule.app_from_alb: Creating...
+module.compute.aws_security_group_rule.alb_http_in: Creation complete after 0s [id=sgrule-1021720841]
+module.vpc.aws_route_table_association.public[0]: Creating...
+module.vpc.aws_route_table_association.private[1]: Creating...
+module.vpc.aws_route_table_association.public[1]: Creating...
+module.vpc.aws_route_table_association.private[0]: Creation complete after 0s [id=rtbassoc-bfcfd0bc]
+module.compute.aws_security_group_rule.app_dns_udp_out: Creating...
+module.compute.aws_security_group_rule.alb_to_app: Creating...
+module.compute.aws_security_group_rule.app_from_alb: Creation complete after 0s [id=sgrule-3769168423]
+module.vpc.aws_route_table_association.public[1]: Creation complete after 0s [id=rtbassoc-1cc6cc7a]
+module.compute.aws_instance.app[0]: Creating...
+module.vpc.aws_route_table_association.public[0]: Creation complete after 0s [id=rtbassoc-8aa0336f]
+module.compute.aws_security_group_rule.alb_to_app: Creation complete after 0s [id=sgrule-4247404853]
+module.compute.aws_security_group_rule.app_dns_tcp_out: Creating...
+module.compute.aws_security_group_rule.app_https_out: Creating...
+module.compute.aws_instance.app[1]: Creating...
+module.compute.aws_security_group_rule.app_dns_udp_out: Creation complete after 0s [id=sgrule-1533300583]
+module.compute.aws_security_group_rule.app_dns_tcp_out: Creation complete after 0s [id=sgrule-2901979886]
+module.vpc.aws_route_table_association.private[1]: Creation complete after 0s [id=rtbassoc-dffcdaaa]
+module.compute.aws_security_group_rule.app_https_out: Creation complete after 0s [id=sgrule-3842852189]
+module.compute.aws_instance.app[0]: Still creating... [9s elapsed]
+module.compute.aws_instance.app[1]: Still creating... [10s elapsed]
+module.compute.aws_instance.app[1]: Creation complete after 10s [id=i-3519af165fcb7e5e4]
+module.compute.aws_instance.app[0]: Creation complete after 11s [id=i-38e15ae2102a14400]
+
+Apply complete! Resources: 30 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+deploy_role_arn = "arn:aws:iam::000000000000:role/adp-github-deploy"
+instance_ids = [
+  "i-38e15ae2102a14400",
+  "i-3519af165fcb7e5e4",
+]
+plan_role_arn = "arn:aws:iam::000000000000:role/adp-github-deploy-plan"
+private_subnets = [
+  "subnet-f7ab6647",
+  "subnet-6f72e5e2",
+]
+public_subnets = [
+  "subnet-35d477c7",
+  "subnet-00494c36",
+]
+vpc_id = "vpc-53636d9b"
+plan exit code: 2
+## vpcs
+vpc-53636d9b	10.20.0.0/16
+## subnets
+subnet-35d477c7	10.20.0.0/24	ap-southeast-1a	False
+subnet-00494c36	10.20.1.0/24	ap-southeast-1b	False
+subnet-f7ab6647	10.20.10.0/24	ap-southeast-1a	False
+subnet-6f72e5e2	10.20.11.0/24	ap-southeast-1b	False
+## igw
+igw-761df6e5	vpc-53636d9b
+## instances
+i-3519af165fcb7e5e4	subnet-6f72e5e2	running	adp-app-1
+i-38e15ae2102a14400	subnet-f7ab6647	running	adp-app-0
+## security groups
+adp-app	sg-127fa4e24f4465b02
+adp-alb	sg-9cf929845caa21b13
+## iam roles
+adp-github-deploy-plan	arn:aws:iam::000000000000:role/adp-github-deploy-plan
+adp-ec2	arn:aws:iam::000000000000:role/adp-ec2
+adp-github-deploy	arn:aws:iam::000000000000:role/adp-github-deploy
+## oidc providers
+OPENIDCONNECTPROVIDERLIST	arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com
+## state bucket
+2026-12-07 01:23:42      43224 envs/localstack/terraform.tfstate
+## lock table
+adp-tf-lock	ACTIVE	LockID
+ALL CHECKS PASSED
+verify-all exit=0

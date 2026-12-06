@@ -1,5 +1,5 @@
-aws_dynamodb_table.lock: Refreshing state... [id=adp-tf-lock]
 aws_s3_bucket.state: Refreshing state... [id=adp-tfstate]
+aws_dynamodb_table.lock: Refreshing state... [id=adp-tf-lock]
 aws_s3_bucket_public_access_block.state: Refreshing state... [id=adp-tfstate]
 aws_s3_bucket_server_side_encryption_configuration.state: Refreshing state... [id=adp-tfstate]
 aws_s3_bucket_versioning.state: Refreshing state... [id=adp-tfstate]
@@ -132,14 +132,14 @@ Terraform will perform the following actions:
 Plan: 5 to add, 0 to change, 0 to destroy.
 aws_s3_bucket.state: Creating...
 aws_dynamodb_table.lock: Creating...
-aws_s3_bucket.state: Creation complete after 0s [id=adp-tfstate]
+aws_s3_bucket.state: Creation complete after 1s [id=adp-tfstate]
 aws_s3_bucket_public_access_block.state: Creating...
-aws_s3_bucket_server_side_encryption_configuration.state: Creating...
 aws_s3_bucket_versioning.state: Creating...
+aws_s3_bucket_server_side_encryption_configuration.state: Creating...
 aws_s3_bucket_public_access_block.state: Creation complete after 0s [id=adp-tfstate]
 aws_s3_bucket_server_side_encryption_configuration.state: Creation complete after 0s [id=adp-tfstate]
-aws_dynamodb_table.lock: Creation complete after 1s [id=adp-tf-lock]
-aws_s3_bucket_versioning.state: Creation complete after 2s [id=adp-tfstate]
+aws_dynamodb_table.lock: Creation complete after 2s [id=adp-tf-lock]
+aws_s3_bucket_versioning.state: Creation complete after 1s [id=adp-tfstate]
 
 Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
 

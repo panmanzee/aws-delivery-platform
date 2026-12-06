@@ -1,0 +1,2 @@
+== trivy config infra
+== trivy config k8s

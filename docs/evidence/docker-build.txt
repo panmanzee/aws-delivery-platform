@@ -1,6 +1,6 @@
- ---> Running in a8c0260808c8
- ---> Removed intermediate container a8c0260808c8
- ---> 8a52e8b41ac5
-Successfully built 8a52e8b41ac5
+ ---> Running in 4ab888841c30
+ ---> Removed intermediate container 4ab888841c30
+ ---> a69266e5a973
+Successfully built a69266e5a973
 Successfully tagged delivery-api:local
-size=53564515 user=10001
+size=53564508 user=10001

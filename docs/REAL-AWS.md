@@ -33,14 +33,14 @@ The environment exists and passes `terraform validate` (CI and `verify-all.sh`).
 - `egress_mode`: how private instances reach the internet. This is what lets the instances boot. Without any outbound path `dnf install docker` and `docker run` fail and the target never becomes healthy.
   - `nat` (default): one NAT gateway. About 0.059 USD/h, about 43 USD/month if left running, about 1.4 USD for one day. Reaches the public GHCR image.
   - `endpoints`: interface VPC endpoints for ECR, SSM and related services, plus a free S3 gateway endpoint. About 80 USD/month. Reaches AWS services only, so `image` must be an ECR image.
-- `image`: default is the public GHCR image (works with `nat`). If the image name is an ECR address, `user_data` runs `aws ecr get-login-password | docker login` before `docker run`, and the instance role already has ECR read access.
+- `image` (required, no default so it cannot go stale): pass the current tag, e.g. `-var image=ghcr.io/panmanzee/aws-delivery-platform:sha-<7>` (works with `nat`). `egress_mode = endpoints` with a non-ECR image is rejected at plan time. If the image name is an ECR address, `user_data` runs `aws ecr get-login-password | docker login` before `docker run`, and the instance role may pull from that one repository.
 - `certificate_arn` (optional): see "HTTPS" below.
 
 ```bash
 cd infra/envs/aws
 cp backend.hcl.example backend.hcl      # edit the bucket name
 terraform init -backend-config=backend.hcl
-terraform plan -var budget_email=you@example.com -out=tfplan
+terraform plan -var budget_email=you@example.com -var image=<registry>/<name>:sha-<7> -out=tfplan
 terraform apply tfplan
 ```
 
@@ -51,7 +51,8 @@ Read the plan before applying. Expect a few dozen resources.
 1. `terraform output deploy_role_arn` shows the role ARN.
 2. In the GitHub repo: **Settings > Secrets and variables > Actions > Variables**, add `AWS_ROLE_ARN` with that ARN. It is a variable, not a secret: an ARN is not sensitive.
 3. Create the GitHub environment `prod`: **Settings > Environments > New environment**. Set **Deployment branches and tags** to `main` only, and add yourself as a required reviewer. This step is required for the safety claim below.
-4. Run **Actions > deploy > Run workflow**. It assumes the role through OIDC, logs in to ECR, builds and pushes `delivery-api:<sha>`.
+4. For the plan step add three more variables: `AWS_PLAN_ROLE_ARN` (`terraform output plan_role_arn`, a read-only role: AWS `ReadOnlyAccess`, same `environment:prod` trust), `TF_STATE_BUCKET` and `BUDGET_EMAIL`. Without them the plan step is skipped.
+5. Run **Actions > deploy > Run workflow**. It assumes the push role through OIDC, logs in to ECR, builds and pushes `delivery-api:sha-<7>`, then runs `terraform plan` of `infra/envs/aws` with the read-only role (the push role cannot read the account).
 
 What the trust policy allows (`infra/modules/github-oidc/main.tf`, [ADR 0005](adr/0005-oidc-instead-of-access-keys.md)): only a token whose `sub` is exactly `repo:panmanzee/aws-delivery-platform:environment:prod`, with audience `sts.amazonaws.com`. A job that declares `environment: prod` gets that `sub` instead of `ref:refs/heads/main`. The role is therefore **not** limited to `main` by AWS. The branch limit comes from the deployment-branch rule on the GitHub environment in step 3. Without that rule, a workflow run from any branch could use the role.
 

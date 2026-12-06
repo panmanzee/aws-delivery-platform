@@ -1,3 +1,4 @@
 {"status":"ok"}
 http_requests_total{code="200",path="/healthz"} 2.0
 http_requests_total{code="200",path="/"} 1.0
+user=10001

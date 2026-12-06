@@ -18,6 +18,8 @@ Branch limit: the environment name alone does not restrict the branch. A workflo
 
 Permissions (what the role may do): `ecr:GetAuthorizationToken` on `*` (this action does not support resource-level permissions) and the push actions only on the ARN of the `delivery-api` repository.
 
+Plan role: `deploy.yml` also runs `terraform plan` for `infra/envs/aws`. The push role cannot read the account, so a second role (`adp-github-deploy-plan`, same trust, AWS managed `ReadOnlyAccess`) is used for the plan step, with `-lock=false` so it needs no write access to the lock table. The role is created by `infra/envs/aws` itself, so the very first plan has to be run by hand with your own credentials (REAL-AWS.md).
+
 ## Consequences
 - Nothing to rotate or leak. Tokens last minutes.
 - Safety depends on a GitHub setting that Terraform does not manage. This is written down in `docs/REAL-AWS.md` as a required step.
