@@ -17,15 +17,25 @@ LAT = Histogram(
 )
 
 
+def route_label(request: Request) -> str:
+    """Route template (/items/{id}), never the raw path: keeps label cardinality bounded."""
+    route = request.scope.get("route")
+    return getattr(route, "path", None) or "unmatched"
+
+
 @app.middleware("http")
 async def metrics_mw(request: Request, call_next):
     start = time.perf_counter()
-    resp = await call_next(request)
-    path = request.url.path
-    if path != "/metrics":
-        LAT.labels(path).observe(time.perf_counter() - start)
-        REQS.labels(path, str(resp.status_code)).inc()
-    return resp
+    code = "500"  # an unhandled exception is a 5xx even though no response object exists
+    try:
+        resp = await call_next(request)
+        code = str(resp.status_code)
+        return resp
+    finally:
+        path = route_label(request)
+        if path != "/metrics":
+            LAT.labels(path).observe(time.perf_counter() - start)
+            REQS.labels(path, code).inc()
 
 
 @app.get("/healthz")
