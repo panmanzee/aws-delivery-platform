@@ -62,4 +62,31 @@ resource "aws_iam_role_policy" "deploy" {
   })
 }
 
+# Read-only role for `terraform plan` in deploy.yml. The deploy role above can only push to ECR and cannot read the
+# resources a plan refreshes. Same trust (environment:prod); permissions are the AWS managed ReadOnlyAccess policy.
+# Plan runs with -lock=false, so this role needs no write access to the DynamoDB lock table.
+resource "aws_iam_role" "plan" {
+  name = "${var.role_name}-plan"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Federated = aws_iam_openid_connect_provider.github.arn }
+      Action    = "sts:AssumeRoleWithWebIdentity"
+      Condition = {
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+          "token.actions.githubusercontent.com:sub" = "repo:${var.repo}:environment:${var.github_environment}"
+        }
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "plan_read" {
+  role       = aws_iam_role.plan.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+}
+
 output "role_arn" { value = aws_iam_role.deploy.arn }
+output "plan_role_arn" { value = aws_iam_role.plan.arn }

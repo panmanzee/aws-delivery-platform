@@ -66,6 +66,7 @@ spec:
           args: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=6h]
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           ports: [{containerPort: 9090}]
           readinessProbe:
@@ -76,7 +77,10 @@ spec:
           volumeMounts:
             - {name: config, mountPath: /etc/prometheus/prometheus.yml, subPath: prometheus.yml}
             - {name: rules, mountPath: /etc/prometheus/rules}
+            - {name: data, mountPath: /prometheus}
       volumes:
+        - name: data
+          emptyDir: {}
         - name: config
           configMap: {name: prometheus-config}
         - name: rules
@@ -121,6 +125,7 @@ spec:
           image: grafana/grafana:11.3.0@sha256:a0f881232a6fb71a0554a47d0fe2203b6888fe77f4cefb7ea62bed7eb54e13c3
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           env:
             # Anonymous Viewer access is for the local kind demo only. The Service is ClusterIP
@@ -137,7 +142,13 @@ spec:
             - {name: prov, mountPath: /etc/grafana/provisioning/datasources/datasource.yml, subPath: datasource.yml}
             - {name: prov, mountPath: /etc/grafana/provisioning/dashboards/dashboards.yml, subPath: dashboards.yml}
             - {name: dash, mountPath: /var/lib/grafana/dashboards}
+            - {name: data, mountPath: /var/lib/grafana}
+            - {name: tmp, mountPath: /tmp}
       volumes:
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
         - name: prov
           configMap: {name: grafana-provisioning}
         - name: dash

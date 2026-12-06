@@ -19,6 +19,7 @@ resource "aws_s3_bucket_versioning" "state" {
   versioning_configuration { status = "Enabled" }
 }
 
+#trivy:ignore:AVD-AWS-0132 -- SSE-S3 (AES256) is enough for a state bucket here; a customer-managed KMS key adds cost and a key to manage
 resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
   bucket = aws_s3_bucket.state.id
   rule {

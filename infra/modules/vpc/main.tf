@@ -38,7 +38,7 @@ resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.this.id
   cidr_block              = local.public[count.index]
   availability_zone       = var.azs[count.index]
-  map_public_ip_on_launch = true
+  map_public_ip_on_launch = false # only the ALB and the NAT gateway live here; nothing needs an auto-assigned public IP
   tags                    = { Name = "${var.name}-public-${var.azs[count.index]}", tier = "public" }
 }
 

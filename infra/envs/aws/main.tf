@@ -14,9 +14,12 @@ variable "budget_email" {
   type        = string
 }
 variable "image" {
-  description = "GHCR image works only with egress_mode = nat. An ECR image works with both."
+  description = "Container image, no default on purpose (a default would go stale). GHCR works only with egress_mode = nat; an ECR image works with both. Example: ghcr.io/panmanzee/aws-delivery-platform:sha-<7>"
   type        = string
-  default     = "ghcr.io/panmanzee/aws-delivery-platform:sha-fc91653"
+  validation {
+    condition     = can(regex("^[^/]+/[^:]+:[^:]+$", var.image)) && !endswith(var.image, ":latest")
+    error_message = "image must be registry/name:tag and the tag must not be latest."
+  }
 }
 variable "egress_mode" {
   description = "nat = NAT gateway (about 43 USD/month, reaches GHCR). endpoints = VPC endpoints (only AWS services, so the image must be in ECR)."
@@ -31,6 +34,16 @@ variable "certificate_arn" {
   description = "ACM certificate for HTTPS on the ALB. Empty = HTTP only."
   type        = string
   default     = ""
+}
+
+# egress_mode = endpoints reaches AWS services only, so a GHCR image would never be pulled and the instances would boot without the app.
+resource "terraform_data" "image_matches_egress" {
+  lifecycle {
+    precondition {
+      condition     = var.egress_mode == "nat" || can(regex("\\.dkr\\.ecr\\.", split("/", var.image)[0]))
+      error_message = "egress_mode = endpoints needs an ECR image (<account>.dkr.ecr.<region>.amazonaws.com/...). GHCR is only reachable with egress_mode = nat."
+    }
+  }
 }
 
 provider "aws" {
@@ -66,6 +79,7 @@ module "compute" {
   private_subnet_ids = module.vpc.private_subnet_ids
   ami_id             = data.aws_ssm_parameter.al2023.value
   image              = var.image
+  ecr_repository_arn = module.ecr.repository_arn
   certificate_arn    = var.certificate_arn
 }
 
@@ -104,3 +118,4 @@ output "alb_dns" { value = module.compute.alb_dns }
 output "target_group_arn" { value = module.compute.target_group_arn }
 output "ecr_repository_url" { value = module.ecr.repository_url }
 output "deploy_role_arn" { value = module.github_oidc.role_arn }
+output "plan_role_arn" { value = module.github_oidc.plan_role_arn }

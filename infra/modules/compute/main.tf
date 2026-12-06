@@ -17,6 +17,15 @@ variable "image" {
   description = "Container image. If it lives in ECR, user_data logs in to ECR before docker run."
   type        = string
 }
+variable "ecr_repository_arn" {
+  description = "ARN of the one ECR repository the instances may pull from (only used when the image is in ECR)"
+  type        = string
+}
+variable "encrypt_root_volume" {
+  description = "Encrypt the root EBS volume. Keep true on real AWS; LocalStack cannot look up the root volume when the block is set (apply fails), so envs/localstack turns it off."
+  type        = bool
+  default     = true
+}
 variable "create_alb" {
   type    = bool
   default = true
@@ -87,6 +96,7 @@ resource "aws_security_group_rule" "app_from_alb" {
   source_security_group_id = aws_security_group.alb.id
 }
 
+#trivy:ignore:AVD-AWS-0104 -- port 443 only. Needed to reach the registry and package repos through the NAT gateway; with egress_mode = endpoints the VPC has no route to the internet anyway
 resource "aws_security_group_rule" "app_https_out" {
   type              = "egress"
   security_group_id = aws_security_group.app.id
@@ -129,9 +139,29 @@ resource "aws_iam_role" "app" {
   })
 }
 
-resource "aws_iam_role_policy_attachment" "ecr_read" {
-  role       = aws_iam_role.app.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+# Pull access to the one repository, not the account-wide AmazonEC2ContainerRegistryReadOnly.
+# Only created when the image really is in ECR.
+resource "aws_iam_role_policy" "ecr_pull" {
+  count = local.uses_ecr ? 1 : 0
+  name  = "ecr-pull-one-repo"
+  role  = aws_iam_role.app.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "LoginToken"
+        Effect   = "Allow"
+        Action   = ["ecr:GetAuthorizationToken"]
+        Resource = "*" # this action does not support resource-level permissions
+      },
+      {
+        Sid      = "PullFromOneRepository"
+        Effect   = "Allow"
+        Action   = ["ecr:BatchCheckLayerAvailability", "ecr:GetDownloadUrlForLayer", "ecr:BatchGetImage"]
+        Resource = var.ecr_repository_arn
+      }
+    ]
+  })
 }
 
 resource "aws_iam_role_policy_attachment" "ssm" {
@@ -153,6 +183,13 @@ resource "aws_instance" "app" {
   iam_instance_profile        = aws_iam_instance_profile.app.name
   user_data_replace_on_change = true
   metadata_options { http_tokens = "required" }
+  # dynamic: with encrypt_root_volume = false no root_block_device block is written at all (LocalStack fails on any such block)
+  dynamic "root_block_device" {
+    for_each = var.encrypt_root_volume ? [1] : []
+    content {
+      encrypted = true
+    }
+  }
   # Needs outbound HTTPS (NAT gateway or VPC endpoints) to install docker and pull the image.
   user_data = <<-EOT
     #!/bin/bash
@@ -167,12 +204,14 @@ resource "aws_instance" "app" {
   tags      = { Name = "${var.name}-app-${count.index}" }
 }
 
+#trivy:ignore:AVD-AWS-0053 -- internet-facing on purpose: this is the public entry point, the instances stay in private subnets
 resource "aws_lb" "this" {
-  count              = var.create_alb ? 1 : 0
-  name               = "${var.name}-alb"
-  load_balancer_type = "application"
-  subnets            = var.public_subnet_ids
-  security_groups    = [aws_security_group.alb.id]
+  count                      = var.create_alb ? 1 : 0
+  name                       = "${var.name}-alb"
+  load_balancer_type         = "application"
+  drop_invalid_header_fields = true
+  subnets                    = var.public_subnet_ids
+  security_groups            = [aws_security_group.alb.id]
 }
 
 resource "aws_lb_target_group" "app" {
@@ -190,6 +229,7 @@ resource "aws_lb_target_group_attachment" "app" {
   target_id        = aws_instance.app[count.index].id
 }
 
+#trivy:ignore:AVD-AWS-0054 -- plain HTTP only while certificate_arn is empty; with a certificate this listener only redirects to 443 (ADR 0007)
 resource "aws_lb_listener" "http" {
   count             = var.create_alb ? 1 : 0
   load_balancer_arn = aws_lb.this[0].arn
