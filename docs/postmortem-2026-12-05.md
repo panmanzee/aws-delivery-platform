@@ -38,7 +38,7 @@ Detection took about 7 minutes from pods rolling (09:21) to firing (09:28). Miti
 
 - Argo CD polls Git every 3 minutes by default, so about 4 minutes passed between push and new pods in both directions (09:17 to 09:21, 09:28 to 09:33). A webhook from GitHub would cut that.
 - The alert stayed firing for about 4 minutes after the fix was live. The 5m window needs time to forget the errors. This is by design: it avoids flapping.
-- The 5xx series does not exist until the first error happens, so `job:http_requests:ratio_errors_5m` returns no data on a healthy service. The alert still works, but the dashboard panels are empty until then.
+- The 5xx series does not exist until the first error happens, so `job:http_requests:ratio_errors_5m` returned no data on a healthy service. The alert still worked, but the dashboard panels were empty until then. Fixed on 2026-12-06 (see below).
 
 ## Root cause
 
@@ -50,10 +50,16 @@ The release changed behaviour of `/` (injected 50% failure through an environmen
 |---|---|---|
 | Add a smoke test on `/` after deploy (CI or Argo CD hook) | me | Catch the failure before real traffic |
 | Add a GitHub webhook to Argo CD | me | Cut detection-to-deploy delay |
-| Make the error-ratio rule return 0 when there are no 5xx (`or vector(0)`) | me | Dashboards show a line on a healthy service |
+| Make the error-ratio rule return 0 when there are no 5xx (`or vector(0)`) | me | Dashboards show a line on a healthy service. **Done 2026-12-06**, proof in `docs/evidence/slo-healthy.txt` |
 | Use a canary rollout (Argo Rollouts) with the same SLO query as the gate | me | Limit the share of users hit |
 
 ## Notes on the drill
 
 - A first attempt the same morning (`docs/evidence/drill-attempt1.txt`) fired the alert at 08:41 UTC, but the kind node container stopped before the rollback could be observed (the WSL session that kept Docker alive had ended). I restarted it and ran the whole drill again from a clean baseline. The numbers above are from the second run.
 - Fault injection is part of the app (`app/main.py`, env `FAULT_ERROR_PERCENT`, default 0, tested in `tests/test_app.py`).
+
+## Follow-up changes after a review (2026-12-06)
+
+A code review of the repository found two measurement problems that also affect how this drill reads:
+- The error ratio counted `/healthz` probe requests in the denominator. Probes are always 200, so they diluted the ratio. The numbers in this postmortem (for example 23% of requests) were measured before the fix; with probes excluded the same fault reads about twice as high (about 50% of the real requests failed, not 23% of all).
+- Unhandled exceptions were not counted at all, because the metrics middleware never saw a response. Now an exception counts as a 500 and is re-raised. Metric labels use the route template instead of the raw URL, so random 404 paths cannot create unlimited time series.

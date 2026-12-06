@@ -1,8 +1,18 @@
 # Walkthrough: run the whole thing and see the same output
 
-You will run the checks, bring up a kind cluster that pulls the image from GHCR, watch Prometheus scrape it, and repeat the incident drill. Every "you should see" block below is copied from a real run in `docs/evidence/`. Times and hashes differ on your run.
+This walkthrough runs the checks, brings up a kind cluster that pulls the image from GHCR, shows Prometheus scraping it, and repeats the incident drill. Every "expected output" block below is copied from a real run in `docs/evidence/`. Times and hashes differ on another run.
 
 Needs: docker, terraform 1.9, python 3.12, an internet connection. About 3 GB of RAM for kind plus the monitoring pods (measured: `adp-control-plane 1.669GiB`, `docs/evidence/monitoring.txt`). Do not run this on a small machine at the same time as LocalStack.
+
+## 0. Everything at once
+
+```bash
+bash scripts/verify-all.sh; echo "exit=$?"
+```
+
+The script runs lint, tests, image build, smoke test, Trivy, promtool, `terraform fmt` and `validate` for three configurations, and the LocalStack apply. Any failing step stops it with a non-zero exit. Expected end of a good run: `ALL CHECKS PASSED` and `exit=0`. `docs/evidence/verify-all.txt` also shows a deliberate failure (an unused import) ending at the lint step with exit 1. Read that file once: a check that cannot fail proves nothing.
+
+The rest of this page runs the parts one by one.
 
 ## 1. Tests and lint
 
@@ -12,7 +22,7 @@ ruff check app tests && ruff format --check app tests
 python -m pytest -q
 ```
 
-You should see `3 passed`. The third test turns on the fault injection with `FAULT_ERROR_PERCENT=100` and checks that `/` returns 500 while `/healthz` stays 200.
+Expected: `5 passed`. The tests check `/healthz`, the request counter, fault injection (`FAULT_ERROR_PERCENT=100` makes `/` return 500 while `/healthz` stays 200), that an unhandled exception is counted as a 5xx, and that random 404 paths share one `unmatched` label.
 
 ## 2. The pipeline and the registry
 
@@ -27,7 +37,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $TOKEN" \
   https://ghcr.io/v2/panmanzee/aws-delivery-platform/manifests/sha-2db9237
 ```
 
-You should see `200`.
+Expected: `200`.
 
 ## 3. kind and Argo CD
 
@@ -35,10 +45,10 @@ You should see `200`.
 bash scripts/kind-argocd.sh
 ```
 
-You should see (`docs/evidence/kind-argocd.txt`) the application `Synced` and `Healthy`, two pods, and the GHCR image in the Deployment (no `kind load` step exists any more):
+Expected (`docs/evidence/kind-argocd.txt`): the application `Synced` and `Healthy`, two pods, and the GHCR image in the Deployment (no `kind load` step). The script waits up to 6 minutes and exits 1 if the application never reaches `Synced/Healthy`:
 
 ```
-deployment.apps/delivery-api   2/2   ...   ghcr.io/panmanzee/aws-delivery-platform:sha-2db9237
+deployment.apps/delivery-api   2/2   ...   ghcr.io/panmanzee/aws-delivery-platform:sha-bfe8b71
 {"status":"ok"}
 ```
 
@@ -50,7 +60,9 @@ bash scripts/kind-monitoring.sh
 
 `docs/evidence/monitoring.txt` shows Prometheus, Grafana and the load generator Running, the two scrape targets `up`, both alert rules loaded (`AvailabilityFastBurn`, `LatencyP95High`), and the Grafana search API returning the dashboard `delivery-api SLO` (uid `delivery-api-slo`). Request rate was about 7 requests per second, all code 200.
 
-To look at the graphs in a browser run `kubectl -n monitoring port-forward svc/grafana 3000:3000` (anonymous viewer access is on) and open `http://localhost:3000/d/delivery-api-slo`. The same dashboard JSON lives in `monitoring/grafana/delivery-api-slo.json`.
+To check that a healthy service reads 0 and not "no data", see `docs/evidence/slo-healthy.txt` (both ratio rules return `0`, and the `path` label only holds `/` and `/healthz`).
+
+To look at the graphs in a browser run `kubectl -n monitoring port-forward --address 127.0.0.1 svc/grafana 3000:3000` (anonymous viewer access is on, so keep it bound to localhost) and open `http://localhost:3000/d/delivery-api-slo`. The same dashboard JSON lives in `monitoring/grafana/delivery-api-slo.json`.
 
 ## 5. The incident drill
 
@@ -102,10 +114,11 @@ kind delete cluster --name adp
 bash scripts/localstack-apply.sh
 ```
 
-You should see `Apply complete! Resources: 23 added` and, afterwards, `terraform plan` exit code 2 (the known `metadata_options` drift). Outputs are in `docs/evidence/apply.txt` and `plan-after-apply.txt`. Running it on real AWS is covered in `docs/REAL-AWS.md`.
+Expected: `Apply complete! Resources: 29 added` and, afterwards, `terraform plan` exit code 2 (the known `metadata_options` drift). Outputs are in `docs/evidence/apply.txt` and `plan-after-apply.txt`. Running it on real AWS is covered in `docs/REAL-AWS.md`.
 
 ## If something goes wrong
 
 - Pods in `ImagePullBackOff`: the tag in `k8s/base/kustomization.yaml` does not exist in GHCR yet, or the package is private. Run the check in step 2.
 - Prometheus target missing: the pod needs the `prometheus.io/scrape: "true"` annotation and Prometheus needs its Role in the `delivery` namespace (`k8s/monitoring/stack.yaml`).
+- `kind-argocd.sh` ends with `FAIL: Argo CD application is ...`: look at `kubectl -n argocd get application delivery-api -o yaml` (`status.conditions`). Usual causes are a missing GHCR tag or no network from the node.
 - The kind node container is `Exited` after a pause (WSL stops Docker when no session is open): keep a session open and run `docker start adp-control-plane`.

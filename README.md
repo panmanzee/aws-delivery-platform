@@ -4,7 +4,7 @@
 
 A small API delivered the way a production team would: tested, scanned container, Terraform for the AWS network and compute, a GitHub Actions pipeline, and Prometheus SLO alerts with a runbook.
 
-I have no AWS credit, so everything runs on **LocalStack** (community 3.8). The repo states which parts are real and which are emulated.
+The project has no AWS account, so the Terraform runs against **LocalStack** (community 3.8). The repo states which parts are real and which are emulated. Design decisions are in [`docs/adr/`](docs/adr).
 
 ```mermaid
 flowchart LR
@@ -25,31 +25,32 @@ flowchart LR
 ## Layout
 | Path | What |
 |---|---|
-| `app/` | FastAPI app: `/healthz`, `/metrics` (request counter + latency histogram) |
+| `app/` | FastAPI app: `/healthz`, `/metrics` (request counter + latency histogram, labelled by route template; unhandled exceptions count as 5xx) |
 | `tests/` | pytest |
 | `Dockerfile` | multi-stage, python 3.12 slim, runs as uid 10001 |
 | `infra/bootstrap` | S3 state bucket (versioned, encrypted, public access blocked) + DynamoDB lock table |
-| `infra/modules/vpc` | VPC, 2 public + 2 private subnets in 2 AZ, IGW, route tables, NAT behind `enable_nat` (off, cost) |
-| `infra/modules/compute` | SGs (app only reachable from ALB SG), IAM role + instance profile, 1 EC2 per private subnet (IMDSv2), ALB |
+| `infra/modules/vpc` | VPC, 2 public + 2 private subnets in 2 AZ, IGW, route tables, NAT behind `enable_nat` and VPC endpoints behind `enable_endpoints` (both off by default, cost: [ADR 0004](docs/adr/0004-nat-vs-vpc-endpoints.md)) |
+| `infra/modules/compute` | SGs (ALB can only reach the app on 8080; app only reachable from the ALB, egress only 443 + DNS), IAM role + instance profile, 1 EC2 per private subnet (IMDSv2, ECR login in `user_data` when the image is in ECR), ALB with optional HTTPS listener |
 | `infra/modules/ecr` | immutable tags, scan on push, lifecycle |
-| `infra/modules/github-oidc` | GitHub OIDC provider + deploy role limited to `main` of this repo |
+| `infra/modules/github-oidc` | GitHub OIDC provider + deploy role. Trust: exactly `environment:prod` of this repo (branch limit is set on the GitHub environment, see [ADR 0005](docs/adr/0005-oidc-instead-of-access-keys.md)). Permissions: push to one ECR repository |
 | `infra/envs/localstack` | wires the modules, S3 backend on LocalStack |
-| `.github/workflows/ci.yml` | lint, tests, image build + Trivy, terraform fmt/validate, promtool, LocalStack apply |
+| `infra/envs/aws` | real-AWS wiring (NAT or endpoints, ECR, budget alarm). Validated only, never applied |
+| `.github/workflows/ci.yml` | lint, tests, image build + Trivy, terraform fmt/validate, promtool, LocalStack apply. Actions and images are pinned to SHAs/digests |
 | `.github/workflows/deploy.yml` | OIDC deploy with `aws-actions/configure-aws-credentials` (manual, skipped without `AWS_ROLE_ARN`) |
 | `monitoring/rules` | SLO rules (99.5% availability, multi-window burn; p95 < 300 ms) + promtool tests |
 | `k8s/base`, `k8s/argocd` | Deployment/Service (image tag set by CI via kustomize) + Argo CD Application |
 | `k8s/monitoring` | Prometheus, Grafana, load generator for kind |
 | `monitoring/grafana` | dashboard JSON |
-| `docs/` | learning docs, postmortem, cost note, evidence (links below) |
+| `docs/` | ADRs, learning docs, postmortem, cost note, evidence (links below) |
 
 ## Run it
 ```bash
-bash scripts/verify-all.sh        # lint, tests, image, smoke, Trivy, promtool, LocalStack apply
+bash scripts/verify-all.sh        # lint, tests, image, smoke, Trivy, promtool, terraform fmt + validate, LocalStack apply
 bash scripts/localstack-apply.sh  # only the Terraform part
 bash scripts/kind-argocd.sh       # kind + Argo CD, image pulled from GHCR
 bash scripts/kind-monitoring.sh   # Prometheus + Grafana + load generator in kind
 ```
-Needs docker, terraform >= 1.6, aws cli.
+Needs docker, terraform >= 1.6, aws cli. Every script stops at the first failing step and exits non-zero (`set -euo pipefail`); `verify-all.sh` prints `ALL CHECKS PASSED` only when everything passed. Proof of both outcomes: `docs/evidence/verify-all.txt`.
 
 ## Real vs emulated
 | Part | Status |
@@ -61,7 +62,7 @@ Needs docker, terraform >= 1.6, aws cli.
 | VPC, subnets, IGW, routes, SG, EC2 | emulated: LocalStack stores them; no packets flow, SGs do not filter, EC2 does not boot the user_data |
 | IAM role, OIDC provider | emulated: created, but LocalStack does not enforce IAM by default |
 | S3 backend + DynamoDB lock | emulated but behaves like the real thing (state is stored and locked) |
-| ECR, ALB | written, not applied (LocalStack Pro); `terraform validate` only |
+| ECR, ALB, HTTPS listener, NAT, VPC endpoints, budget alarm, `infra/envs/aws` | written, not applied (LocalStack Pro or real AWS); `terraform validate` only. Never run on real AWS, so the boot path (egress, ECR login) is reviewed, not proven |
 | OIDC deploy workflow | written, never run (no AWS account) |
 | Registry | real: image pushed to GHCR by CI, public, pulled by kind without login |
 | k8s + Argo CD | real: kind cluster on WSL, Argo CD 2.13 synced `k8s/base` from this GitHub repo (Synced/Healthy, 2/2 pods) |
@@ -69,22 +70,22 @@ Needs docker, terraform >= 1.6, aws cli.
 | Incident drill | real: fault released through Git, alert fired, rollback through Git, alert cleared |
 
 ## Evidence
-Raw output in [`docs/evidence/`](docs/evidence), not edited. Run on WSL Ubuntu (docker, terraform, LocalStack 3.8) on 2026-12-04.
+Raw output in [`docs/evidence/`](docs/evidence), not edited. Run on WSL Ubuntu (docker, terraform, LocalStack 3.8) on 2026-12-06.
 
 | Check | File | Result |
 |---|---|---|
-| ruff + pytest | `ruff.txt`, `pytest.txt` | clean, 2 passed |
+| ruff + pytest | `ruff.txt`, `pytest.txt` | clean, 5 passed |
 | image build + smoke | `docker-build.txt`, `smoke.txt` | user 10001, `/healthz` ok, counter in `/metrics` |
 | Trivy, first scan | `trivy-before-fix.txt` | 3 HIGH in starlette 0.41.3 (via fastapi 0.115) + openssl HIGHs |
-| Trivy, after fix | `trivy.txt` | 0 HIGH/CRITICAL (fastapi 0.165.1, `apt-get upgrade` in image) |
-| promtool | `promtool.txt` | 3 rule tests pass, 4 rules valid |
-| terraform fmt / validate | `tf-fmt.txt`, `tf-validate.txt` | ok |
+| Trivy, after fix | `trivy.txt` | 0 HIGH/CRITICAL (fastapi 0.165.1, `apt-get upgrade` in image). The scan runs with `--exit-code 1`, so a finding fails `verify-all.sh` |
+| promtool | `promtool.txt` | 5 test groups pass, 4 rules valid |
+| terraform fmt / validate | `tf-fmt.txt`, `tf-validate.txt` | ok for bootstrap, `envs/localstack` and `envs/aws` (written by `verify-all.sh`) |
 | bootstrap apply | `bootstrap-apply.txt` | 5 added (bucket, versioning, SSE, public block, lock table) |
-| main apply | `init.txt`, `apply.txt` | S3 backend on LocalStack, 23 added |
+| main apply | `init.txt`, `apply.txt` | S3 backend on LocalStack, 29 added |
 | AWS CLI check | `awslocal-verify.txt` | VPC, 4 subnets in 2 AZ, IGW, 2 instances in private subnets, SGs, IAM roles, OIDC provider, state object in S3, lock table ACTIVE |
-| kind + Argo CD | `kind-argocd.txt` | app Synced at commit c1597d2, Healthy, `/healthz` ok inside pod |
-| GHCR + GitOps | `kind-argocd.txt` | Deployment image `ghcr.io/panmanzee/aws-delivery-platform:sha-...`, pods 2/2 |
-| monitoring | `monitoring.txt` | targets up, 2 rules loaded, Grafana dashboard provisioned |
+| kind + Argo CD | `kind-argocd.txt` | app Synced at commit 8ea0197, Healthy, `/healthz` ok inside pod |
+| GHCR + GitOps | `kind-argocd.txt` | Deployment image `ghcr.io/panmanzee/aws-delivery-platform:sha-bfe8b71`, pods 2/2 with dropped capabilities and seccomp |
+| monitoring | `monitoring.txt` | targets up, 4 rules loaded (2 recording + 2 alerting), Grafana dashboard provisioned. `slo-healthy.txt`: on a healthy service both ratio rules return 0 and the `path` label holds route templates only |
 | incident drill | `drill.txt`, `drill-attempt1.txt` | alert pending, firing, then cleared after `git revert` |
 | plan after apply | `plan-after-apply.txt` | exit 2: LocalStack does not return `metadata_options` (IMDSv2) on EC2, so Terraform sees drift each time. Emulator gap, not a code change |
 
@@ -94,11 +95,12 @@ CI (GitHub Actions, `ci.yml`) runs the same checks plus the LocalStack apply as 
 - [`docs/LEARN.md`](docs/LEARN.md): the concepts in plain words, mapped to SAA-C03 and to files
 - [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md): run it yourself with the real expected output
 - [`docs/postmortem-2026-12-05.md`](docs/postmortem-2026-12-05.md) and [`docs/incident-drill.md`](docs/incident-drill.md): the drill
-- [`docs/INTERVIEW.md`](docs/INTERVIEW.md): 20 questions tied to repo files
+- [`docs/adr/`](docs/adr): 7 short decision records (LocalStack, GHCR vs ECR, GitOps, NAT vs endpoints, OIDC, SLO alerting, HTTPS)
 - [`docs/REAL-AWS.md`](docs/REAL-AWS.md): steps, budget alarm and teardown for real AWS (not run)
 - [`docs/cost.md`](docs/cost.md)
 
 ## Not done yet
-- `infra/envs/aws` (real-AWS env with budget alarm) and a short real demo. Needs AWS credit.
+- A short real-AWS demo of `infra/envs/aws`. It is written and validated, but needs an AWS account with credit.
 - ECR and ALB are written but only applied on real AWS or LocalStack Pro.
+- Slow-burn alert (6 h window) and Alertmanager routing.
 - Argo CD polls Git every 3 minutes (no webhook), so a release takes about 4 minutes to reach the pods.

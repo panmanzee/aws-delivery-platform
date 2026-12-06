@@ -1,11 +1,11 @@
 # How to run this on real AWS (not done yet)
 
-Nothing here has been run on real AWS. Use this page only if you get credit or a free-tier account. Total cost of a one-day demo is a few USD if you follow the teardown at the end. Prices are list prices for `ap-southeast-1` and may have changed: check the AWS pricing calculator first.
+Nothing here has been run on real AWS. Use this page only with an AWS account that has credit or free-tier. A one-day demo costs a few USD if the teardown at the end is followed. Prices are list prices for `ap-southeast-1` (checked 2026-12) and can change: check the AWS pricing calculator first. Decisions behind this page: `docs/adr/`.
 
 ## 0. Before anything else: protect the wallet
 
 1. Sign in as the root user once, turn on MFA, and then stop using root.
-2. In **Billing > Budgets**, create a monthly cost budget of 5 USD with alerts at 50% and 100% of actual spend and 100% of forecast. Send them to your email.
+2. In **Billing > Budgets**, create a monthly cost budget of 5 USD with alerts at 50% of actual spend and 100% of forecast. (`infra/envs/aws` also creates this budget; a second one made by hand protects you before the first `apply`.)
 3. In **Billing > Billing preferences**, turn on free-tier usage alerts and PDF invoice email.
 4. Create an IAM Identity Center user or an IAM user with MFA for daily use. Give it `AdministratorAccess` only for the demo day, then remove it.
 5. Pick one region (`ap-southeast-1`) and use only that.
@@ -22,59 +22,77 @@ terraform init
 terraform apply -var state_bucket=<your-unique-name>
 ```
 
-(`infra/bootstrap/providers_localstack.tf` points at LocalStack. For AWS, delete that file or move it to a `localstack` variant and let the default provider use your profile.)
+`infra/bootstrap/providers_localstack.tf` points at LocalStack. For AWS, delete that file (or move it out of the folder) so the default provider uses your profile.
 
-## 2. Write `infra/envs/aws`
+## 2. Use `infra/envs/aws`
 
-Copy `infra/envs/localstack` to `infra/envs/aws` and change:
+The environment exists and passes `terraform validate` (CI and `verify-all.sh`). It was never applied. It differs from `infra/envs/localstack` in these ways:
 
-1. Remove `providers_localstack.tf`. Add a plain `provider "aws" { region = "ap-southeast-1" }`.
-2. Change `backend.hcl` to the real bucket and table, and drop `access_key`, `secret_key`, `skip_*` and `endpoints`.
-3. Set `pro_services = true` so the ECR repo and the ALB are created.
-4. Replace the fake `ami_id` with a real one: `aws ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 --query Parameter.Value --output text`.
-5. Keep `enable_nat = false`. The instances then cannot pull from the internet. Either set `enable_nat = true` for the demo (about 0.059 USD per hour) or add VPC endpoints for ECR and S3.
-6. The `github_oidc` module already targets `panmanzee/aws-delivery-platform`. Set the `image` of the `compute` module to a tag that exists in GHCR, for example `ghcr.io/panmanzee/aws-delivery-platform:sha-<7 chars>` (the current value `delivery-api:latest` does not exist).
+- Plain `provider "aws"`, no endpoints, and the AMI comes from the SSM public parameter for Amazon Linux 2023.
+- ECR repository, ALB, and the budget alarm are always created (no `pro_services` switch).
+- `egress_mode`: how private instances reach the internet. This is what lets the instances boot. Without any outbound path `dnf install docker` and `docker run` fail and the target never becomes healthy.
+  - `nat` (default): one NAT gateway. About 0.059 USD/h, about 43 USD/month if left running, about 1.4 USD for one day. Reaches the public GHCR image.
+  - `endpoints`: interface VPC endpoints for ECR, SSM and related services, plus a free S3 gateway endpoint. About 80 USD/month. Reaches AWS services only, so `image` must be an ECR image.
+- `image`: default is the public GHCR image (works with `nat`). If the image name is an ECR address, `user_data` runs `aws ecr get-login-password | docker login` before `docker run`, and the instance role already has ECR read access.
+- `certificate_arn` (optional): see "HTTPS" below.
 
 ```bash
 cd infra/envs/aws
+cp backend.hcl.example backend.hcl      # edit the bucket name
 terraform init -backend-config=backend.hcl
-terraform plan -out=tfplan
+terraform plan -var budget_email=you@example.com -out=tfplan
 terraform apply tfplan
 ```
 
-Read the plan before applying. Expect about 25 resources.
+Read the plan before applying. Expect a few dozen resources.
 
 ## 3. Wire GitHub Actions to the role (OIDC)
 
-1. `terraform output` shows the deploy role ARN.
+1. `terraform output deploy_role_arn` shows the role ARN.
 2. In the GitHub repo: **Settings > Secrets and variables > Actions > Variables**, add `AWS_ROLE_ARN` with that ARN. It is a variable, not a secret: an ARN is not sensitive.
-3. Create a GitHub environment `prod` (the workflow uses it) and add yourself as a required reviewer.
+3. Create the GitHub environment `prod`: **Settings > Environments > New environment**. Set **Deployment branches and tags** to `main` only, and add yourself as a required reviewer. This step is required for the safety claim below.
 4. Run **Actions > deploy > Run workflow**. It assumes the role through OIDC, logs in to ECR, builds and pushes `delivery-api:<sha>`.
 
-The deploy job sets `environment: prod`. For a job with an environment, GitHub puts `environment:prod` in the token `sub` claim instead of `ref:refs/heads/main`. The trust policy in `infra/modules/github-oidc/main.tf` therefore allows both `repo:panmanzee/aws-delivery-platform:ref:refs/heads/main` and `repo:panmanzee/aws-delivery-platform:environment:prod`.
+What the trust policy allows (`infra/modules/github-oidc/main.tf`, [ADR 0005](adr/0005-oidc-instead-of-access-keys.md)): only a token whose `sub` is exactly `repo:panmanzee/aws-delivery-platform:environment:prod`, with audience `sts.amazonaws.com`. A job that declares `environment: prod` gets that `sub` instead of `ref:refs/heads/main`. The role is therefore **not** limited to `main` by AWS. The branch limit comes from the deployment-branch rule on the GitHub environment in step 3. Without that rule, a workflow run from any branch could use the role.
 
-If you see `Not authorized to perform sts:AssumeRoleWithWebIdentity`, the trust policy `sub` condition does not match. Fix the module and apply again.
+What the role may do: log in to ECR (`ecr:GetAuthorizationToken` on `*`, because that action has no resource-level form) and push to the one `delivery-api` repository.
+
+If you see `Not authorized to perform sts:AssumeRoleWithWebIdentity`, the `sub` does not match. Check the repository name and the environment name.
 
 ## 4. Check it works
 
 ```bash
-aws ec2 describe-instances --filters Name=tag:Name,Values=adp-* --query 'Reservations[].Instances[].[InstanceId,State.Name,PrivateIpAddress]'
-aws elbv2 describe-target-health --target-group-arn <arn from terraform output>
-curl http://<alb-dns-name>/healthz
+cd infra/envs/aws
+TG=$(terraform output -raw target_group_arn)
+ALB=$(terraform output -raw alb_dns)
+aws ec2 describe-instances --filters Name=tag:Name,Values=adp-app-* --query 'Reservations[].Instances[].[InstanceId,State.Name,PrivateIpAddress]'
+aws elbv2 describe-target-health --target-group-arn "$TG"
+curl http://$ALB/healthz
 ```
 
-Targets must be `healthy`. Take screenshots for your portfolio now. Then tear down.
+Targets must be `healthy`. This can take 3 to 5 minutes after `apply` (install, pull, start). If they stay `unhealthy`, connect with SSM Session Manager (no SSH key and no open port 22 needed) and read `/var/log/cloud-init-output.log`. Take screenshots for the portfolio, then tear down.
+
+## HTTPS (optional)
+
+HTTP-only is acceptable for a short demo with no real data. For anything else, request an ACM certificate for a domain you own, then:
+
+```bash
+terraform apply -var budget_email=you@example.com -var certificate_arn=arn:aws:acm:ap-southeast-1:<account>:certificate/<id>
+```
+
+The ALB then listens on 443, redirects port 80 to it, and its security group opens 443. See [ADR 0007](adr/0007-https-on-the-alb.md).
 
 ## 5. Teardown (the same day)
 
 ```bash
-cd infra/envs/aws && terraform destroy
+cd infra/envs/aws && terraform destroy -var budget_email=you@example.com
 aws ecr describe-repositories            # must be empty or gone
 aws ec2 describe-nat-gateways --filter Name=state,Values=available
 aws ec2 describe-addresses               # release leftover Elastic IPs
+aws ec2 describe-vpc-endpoints
 aws elbv2 describe-load-balancers
 ```
 
-Then empty and delete the state bucket and the lock table (`infra/bootstrap`: set `force_destroy` or empty the bucket versions first, then `terraform destroy`). Open **Billing > Cost Explorer** the next day and confirm the daily cost is 0.
+Then empty and delete the state bucket and the lock table (`infra/bootstrap`: empty the bucket versions first, then `terraform destroy`). The ECR repository holds images, so `destroy` can refuse to delete it: delete the images first. Open **Billing > Cost Explorer** the next day and confirm the daily cost is 0.
 
-What keeps billing if you forget it: NAT gateway, ALB, Elastic IPs that are not attached, EBS volumes of stopped instances, ECR storage, CloudWatch log groups without retention. Delete, do not stop.
+What keeps billing if forgotten: NAT gateway, VPC interface endpoints, ALB, Elastic IPs that are not attached, EBS volumes of stopped instances, ECR storage, CloudWatch log groups without retention. Delete, do not stop.

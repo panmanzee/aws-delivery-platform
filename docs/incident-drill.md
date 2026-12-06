@@ -1,6 +1,6 @@
 # Incident drill: error budget fast burn
 
-Scenario: a bad release makes `/` return 500 for ~17% of requests.
+Scenario: a bad release makes `/` return 500 for a share of requests.
 
 ## Signal
 `AvailabilityFastBurn` (monitoring/rules/slo.yml): 5m and 1h error ratio both above 14.4 x 0.5% = 7.2%. At that rate a 30-day 99.5% budget is gone in ~2 days. The promtool test feeds this exact case (100 ok + 20 errors per minute) and expects the page; the second test (0 errors) expects no alert.
