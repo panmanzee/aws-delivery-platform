@@ -43,3 +43,36 @@ tests:
               severity: ticket
             exp_annotations:
               summary: "delivery-api p95 latency over 300ms"
+  # error ratio ignores /healthz probes: 100 errors of 200 real requests = 0.5
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="delivery-api",path="/",code="200"}'
+        values: '0+100x30'
+      - series: 'http_requests_total{job="delivery-api",path="/",code="500"}'
+        values: '0+100x30'
+      - series: 'http_requests_total{job="delivery-api",path="/healthz",code="200"}'
+        values: '0+400x30'
+    promql_expr_test:
+      - expr: job:http_requests:ratio_errors_5m
+        eval_time: 20m
+        exp_samples:
+          - labels: 'job:http_requests:ratio_errors_5m'
+            value: 0.5
+  # healthy service has no 5xx series: ratio must be 0, not "no data"
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="delivery-api",path="/",code="200"}'
+        values: '0+100x30'
+      - series: 'http_requests_total{job="delivery-api",path="/healthz",code="200"}'
+        values: '0+100x30'
+    promql_expr_test:
+      - expr: job:http_requests:ratio_errors_5m
+        eval_time: 20m
+        exp_samples:
+          - labels: 'job:http_requests:ratio_errors_5m'
+            value: 0
+      - expr: job:http_requests:ratio_errors_1h
+        eval_time: 20m
+        exp_samples:
+          - labels: 'job:http_requests:ratio_errors_1h'
+            value: 0
