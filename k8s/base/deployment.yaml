@@ -22,8 +22,6 @@ spec:
         - name: api
           image: ghcr.io/panmanzee/aws-delivery-platform
           imagePullPolicy: IfNotPresent
-          env:
-            - {name: FAULT_ERROR_PERCENT, value: "50"}
           ports: [{containerPort: 8080}]
           readinessProbe:
             httpGet: {path: /healthz, port: 8080}
