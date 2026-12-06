@@ -1,9 +1,12 @@
 name: ci
 
+# Docs-only changes skip this workflow (no image, no bump); docs.yml checks their links instead.
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
   pull_request:
+    paths-ignore: ["docs/**", "**.md"]
 
 permissions:
   contents: read
@@ -33,29 +36,38 @@ jobs:
       - run: docker build -t $IMAGE:sha-${GITHUB_SHA::7} .
       - name: trivy scan
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 image \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro" \
+            aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 image \
             --severity HIGH,CRITICAL --ignore-unfixed --no-progress --exit-code 1 \
-            $IMAGE:sha-${GITHUB_SHA::7}
+            --ignorefile /.trivyignore $IMAGE:sha-${GITHUB_SHA::7}
+      - name: container smoke test (/, /healthz, /metrics, non-root)
+        run: bash scripts/smoke-test.sh $IMAGE:sha-${GITHUB_SHA::7}
       - name: push to GHCR
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker push $IMAGE:sha-${GITHUB_SHA::7}
 
+  # Runs only after every check passed. One bump at a time: two quick pushes would race on the same newTag line.
+  # The commit author is the repository owner on purpose (all commits of this repo are under his name, ADR 0003).
   bump:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    needs: image
+    needs: [app, image, terraform, iac-scan, shellcheck, slo-rules, localstack-apply]
+    concurrency:
+      group: bump-main
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: set image tag in k8s/base
         run: |
+          git pull --rebase origin main
           sed -i "s/newTag: .*/newTag: sha-${GITHUB_SHA::7}/" k8s/base/kustomization.yaml
           git config user.name panmanzee
           git config user.email kowpan2549z@gmail.com
-          git diff --quiet || { git commit -am "deploy: image sha-${GITHUB_SHA::7}"; git pull --rebase origin main; git push origin HEAD:main; }
+          git diff --quiet || { git commit -am "deploy: image sha-${GITHUB_SHA::7}"; git push origin HEAD:main; }
 
   terraform:
     runs-on: ubuntu-latest
@@ -71,13 +83,26 @@ jobs:
             terraform -chdir=$d validate
           done
 
+  iac-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: bash scripts/iac-scan.sh
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: bash scripts/shellcheck.sh
+
   slo-rules:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: |
-          docker run --rm -v "$PWD/monitoring/rules:/r" -w /r --entrypoint promtool \
-            prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3 test rules slo_test.yml
+          P=prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3
+          docker run --rm -v "$PWD/monitoring/rules:/r" -w /r --entrypoint promtool $P check rules slo.yml
+          docker run --rm -v "$PWD/monitoring/rules:/r" -w /r --entrypoint promtool $P test rules slo_test.yml
 
   localstack-apply:
     runs-on: ubuntu-latest
@@ -93,6 +118,7 @@ jobs:
         with:
           terraform_version: 1.9.8
           terraform_wrapper: false
+      - run: pip install -r requirements-verify.txt
       - run: bash scripts/localstack-apply.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()

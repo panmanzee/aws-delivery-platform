@@ -1,4 +1,5 @@
-# real AWS deploy via OIDC (no stored keys). Needs repo variable AWS_ROLE_ARN.
+# real AWS deploy via OIDC (no stored keys). Needs repo variable AWS_ROLE_ARN (push role).
+# The terraform plan step additionally needs AWS_PLAN_ROLE_ARN (read-only role), TF_STATE_BUCKET and BUDGET_EMAIL; without them it is skipped.
 # Not run: no AWS account in this project, see README.
 name: deploy
 
@@ -28,11 +29,30 @@ jobs:
         uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
       - name: build and push
         run: |
-          IMG=${{ steps.ecr.outputs.registry }}/$ECR_REPO:${{ github.sha }}
+          IMG=${{ steps.ecr.outputs.registry }}/$ECR_REPO:sha-${GITHUB_SHA::7}
           docker build -t $IMG .
           docker push $IMG
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: 1.9.8
-      - name: terraform plan
-        run: echo "real-AWS env (infra/envs/aws) not written yet; plan step goes here"
+      # The push role cannot read the account, so plan uses a separate read-only role (docs/REAL-AWS.md).
+      - name: assume the read-only plan role
+        if: vars.AWS_PLAN_ROLE_ARN != '' && vars.TF_STATE_BUCKET != '' && vars.BUDGET_EMAIL != ''
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: terraform plan (infra/envs/aws)
+        if: vars.AWS_PLAN_ROLE_ARN != '' && vars.TF_STATE_BUCKET != '' && vars.BUDGET_EMAIL != ''
+        working-directory: infra/envs/aws
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=envs/aws/terraform.tfstate" \
+            -backend-config="region=$AWS_REGION" \
+            -backend-config="dynamodb_table=adp-tf-lock"
+          terraform plan -input=false -lock=false -var "budget_email=${{ vars.BUDGET_EMAIL }}" \
+            -var "image=${{ steps.ecr.outputs.registry }}/$ECR_REPO:sha-${GITHUB_SHA::7}"
+      - name: plan skipped
+        if: vars.AWS_PLAN_ROLE_ARN == '' || vars.TF_STATE_BUCKET == '' || vars.BUDGET_EMAIL == ''
+        run: echo "terraform plan skipped, set AWS_PLAN_ROLE_ARN, TF_STATE_BUCKET and BUDGET_EMAIL (see docs/REAL-AWS.md)"

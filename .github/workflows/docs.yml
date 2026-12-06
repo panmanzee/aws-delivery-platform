@@ -1,0 +1,19 @@
+# Lightweight check for docs-only changes (ci.yml skips them): every relative link in the markdown files must resolve.
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "**.md"]
+  pull_request:
+    paths: ["docs/**", "**.md"]
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: python3 scripts/check-links.py
