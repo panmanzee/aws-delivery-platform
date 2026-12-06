@@ -4,6 +4,10 @@
 
 A small API delivered the way a production team would: tested, scanned container, Terraform for the AWS network and compute, a GitHub Actions pipeline, and Prometheus SLO alerts with a runbook.
 
+![Grafana dashboard during the incident drill: error ratio rises to 50%, AvailabilityFastBurn goes pending then firing, and clears after the rollback](docs/img/grafana-dashboard.png)
+
+*Incident drill on kind (2026-12-06): a release injects 50% errors on `/` (`FAULT_ERROR_PERCENT`), the 5m error ratio peaks near 50%, `AvailabilityFastBurn` goes pending, then firing; after `git revert` the ratio falls and the alert clears. Raw polls: [`docs/evidence/drill-rerun.txt`](docs/evidence/drill-rerun.txt).*
+
 The project has no AWS account, so the Terraform runs against **LocalStack** (community 3.8). The repo states which parts are real and which are emulated. Design decisions are in [`docs/adr/`](docs/adr).
 
 ```mermaid
@@ -39,11 +43,11 @@ flowchart LR
 | `.github/workflows/ci.yml` | lint, tests, image build + Trivy + container smoke test, terraform fmt/validate, Trivy IaC scan, shellcheck, promtool, LocalStack apply. `bump` runs only when all of them pass, one at a time (`concurrency`). Docs-only pushes skip it ([`docs.yml`](.github/workflows/docs.yml) checks links instead). Actions and images are pinned to SHAs/digests |
 | `.github/workflows/deploy.yml` | OIDC push to ECR + `terraform plan` of `infra/envs/aws` with a separate read-only role (manual; skipped without `AWS_ROLE_ARN`, plan skipped without `AWS_PLAN_ROLE_ARN`, `TF_STATE_BUCKET`, `BUDGET_EMAIL`) |
 | `monitoring/rules` | SLO rules (99.5% availability, multi-window burn; p95 < 300 ms; both ignore `/healthz` probes) + promtool tests |
-| `scripts/` | `verify-all.sh` and the pieces CI shares with it: `smoke-test.sh`, `iac-scan.sh`, `shellcheck.sh`; plus `localstack-apply.sh`, `kind-argocd.sh` (kind and Argo CD manifest checksum-verified), `kind-monitoring.sh`, `drill-snapshot.sh`, `check-links.py` |
+| `scripts/` | `verify-all.sh` and the pieces CI shares with it: `smoke-test.sh`, `iac-scan.sh`, `shellcheck.sh`; plus `localstack-apply.sh`, `kind-argocd.sh` (kind and Argo CD manifest checksum-verified), `kind-monitoring.sh`, `drill-snapshot.sh`, `check-links.py`, `screenshot-dashboard.sh` |
 | `k8s/base`, `k8s/argocd` | Deployment/Service (image tag set by CI via kustomize) + Argo CD Application |
 | `k8s/monitoring` | Prometheus, Grafana, load generator for kind |
 | `monitoring/grafana` | dashboard JSON |
-| `docs/` | ADRs, learning docs, postmortem, cost note, evidence (links below) |
+| `docs/` | ADRs, learning docs, postmortem, cost note, evidence, `img/` (links below) |
 
 ## Run it
 ```bash
@@ -77,7 +81,7 @@ Output of real runs in [`docs/evidence/`](docs/evidence). The files written by t
 | Check | File | Result |
 |---|---|---|
 | ruff + pytest | `ruff.txt`, `pytest.txt` | clean, 5 passed |
-| image build + smoke | `docker-build.txt`, `smoke.txt` | user 10001, `/healthz` ok, counter in `/metrics` |
+| image build + smoke | `docker-build.txt`, `smoke.txt` | user 10001, `/healthz` ok, counter in `/metrics` (`scripts/smoke-test.sh`, also run in CI) |
 | Trivy, first scan | `trivy-before-fix.txt` | 3 HIGH in starlette 0.41.3 (via fastapi 0.115) + openssl HIGHs |
 | Trivy, after fix | `trivy.txt` | 0 HIGH/CRITICAL (fastapi 0.165.1, `apt-get upgrade` in image). The scan runs with `--exit-code 1`, so a finding fails `verify-all.sh` |
 | promtool | `promtool.txt` | 6 test groups pass, 4 rules valid |
@@ -86,10 +90,10 @@ Output of real runs in [`docs/evidence/`](docs/evidence). The files written by t
 | bootstrap apply | `bootstrap-apply.txt` | 5 added (bucket, versioning, SSE, public block, lock table) |
 | main apply | `init.txt`, `apply.txt` | S3 backend on LocalStack, 30 added |
 | AWS CLI check | `awslocal-verify.txt` | VPC, 4 subnets in 2 AZ, IGW, 2 instances in private subnets, SGs, IAM roles, OIDC provider, state object in S3, lock table ACTIVE |
-| kind + Argo CD | `kind-argocd.txt` | app Synced at commit 8ea0197, Healthy, `/healthz` ok inside pod |
-| GHCR + GitOps | `kind-argocd.txt` | Deployment image `ghcr.io/panmanzee/aws-delivery-platform:sha-bfe8b71`, pods 2/2 with dropped capabilities and seccomp |
+| kind + Argo CD | `kind-argocd.txt` | app Synced at commit 73c9bbc, Healthy, `/healthz` ok inside pod (kind and Argo CD manifest checksum-verified by the script) |
+| GHCR + GitOps | `kind-argocd.txt` | Deployment image `ghcr.io/panmanzee/aws-delivery-platform:sha-6c8699d`, pods 2/2 with dropped capabilities and seccomp |
 | monitoring | `monitoring.txt` | targets up, 4 rules loaded (2 recording + 2 alerting), Grafana dashboard provisioned. `slo-healthy.txt`: on a healthy service both ratio rules return 0 and the `path` label holds route templates only |
-| incident drill | `drill.txt`, `drill-attempt1.txt` | alert pending, firing, then cleared after `git revert` |
+| incident drill | `drill.txt`, `drill-attempt1.txt`, `drill-rerun.txt` | alert pending, firing, then cleared after `git revert`. `drill-rerun.txt` is the 2026-12-06 rerun behind the screenshot (error ratio now excludes `/healthz`: 50% instead of 23%) |
 | plan after apply | `plan-after-apply.txt` | exit 2: LocalStack does not return `metadata_options` (IMDSv2) on EC2, so Terraform sees drift each time. Emulator gap, not a code change |
 
 CI (GitHub Actions, `ci.yml`) runs the same checks, sharing the scripts for the smoke test, IaC scan and shellcheck, and runs the LocalStack apply as a service container; see the Actions tab.

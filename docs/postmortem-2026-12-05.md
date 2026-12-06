@@ -63,3 +63,18 @@ The release changed behaviour of `/` (injected 50% failure through an environmen
 A code review of the repository found two measurement problems that also affect how this drill reads:
 - The error ratio counted `/healthz` probe requests in the denominator. Probes are always 200, so they diluted the ratio. The numbers in this postmortem (for example 23% of requests) were measured before the fix; with probes excluded the same fault reads about twice as high (about 50% of the real requests failed, not 23% of all).
 - Unhandled exceptions were not counted at all, because the metrics middleware never saw a response. Now an exception counts as a 500 and is re-raised. Metric labels use the route template instead of the raw URL, so random 404 paths cannot create unlimited time series.
+
+## Rerun on 2026-12-06 (after the review fixes)
+
+The drill was repeated on a fresh kind cluster against the fixed rules (probe traffic excluded from the error ratio) to produce the dashboard screenshot in the README. Raw polls: `docs/evidence/drill-rerun.txt`. Argo CD was refreshed by hand after each push (`argocd.argoproj.io/refresh=hard`) instead of waiting for the 3 minute poll, so the rollouts are faster than in the first run. All times UTC.
+
+| Time | Event |
+|---|---|
+| 18:53:13 | Baseline: Synced at `73c9bbc`, ratio 0, no alerts |
+| ~18:54 | Release commit `cb82f08` (`FAULT_ERROR_PERCENT=50`) synced, 5m ratio 2.5% in the first poll |
+| 18:55:56 | `AvailabilityFastBurn` pending (5m ratio 18.8%) |
+| 18:57:21 | Alert firing (5m ratio 32.6%) |
+| ~18:59 | Revert `a1fdd02` pushed, synced by 19:00:14 |
+| 19:05:08 | 5m ratio 0, `alerts: []`. Resolved |
+
+The 5m ratio peaks at about 50%, not 23% as in the first run: `/healthz` probe traffic is no longer in the denominator, so half of the counted requests failing reads as 50%. Detection took about 3 minutes from the first error to firing; recovery took about 6 minutes after the revert push.

@@ -102,7 +102,7 @@ Terraform will perform the following actions:
           + "Name" = "adp-app-0"
         }
       + tenancy                              = (known after apply)
-      + user_data                            = "c9ba6b0428087d75ed411b928f370bcf016720ac"
+      + user_data                            = "37f5a741475b7171cb253f608456fce5ade71b38"
       + user_data_base64                     = (known after apply)
       + user_data_replace_on_change          = true
       + vpc_security_group_ids               = (known after apply)
@@ -182,7 +182,7 @@ Terraform will perform the following actions:
           + "Name" = "adp-app-1"
         }
       + tenancy                              = (known after apply)
-      + user_data                            = "c9ba6b0428087d75ed411b928f370bcf016720ac"
+      + user_data                            = "37f5a741475b7171cb253f608456fce5ade71b38"
       + user_data_base64                     = (known after apply)
       + user_data_replace_on_change          = true
       + vpc_security_group_ids               = (known after apply)
@@ -668,68 +668,68 @@ Changes to Outputs:
     ]
   + vpc_id           = (known after apply)
 module.github_oidc.aws_iam_openid_connect_provider.github: Creating...
-module.compute.aws_iam_role.app: Creating...
 module.vpc.aws_vpc.this: Creating...
+module.compute.aws_iam_role.app: Creating...
 module.github_oidc.aws_iam_openid_connect_provider.github: Creation complete after 1s [id=arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com]
+module.github_oidc.aws_iam_role.deploy: Creating...
 module.github_oidc.aws_iam_role.plan: Creating...
 module.compute.aws_iam_role.app: Creation complete after 1s [id=adp-ec2]
 module.compute.aws_iam_role_policy_attachment.ssm: Creating...
+module.compute.aws_iam_instance_profile.app: Creating...
+module.github_oidc.aws_iam_role.deploy: Creation complete after 0s [id=adp-github-deploy]
 module.github_oidc.aws_iam_role.plan: Creation complete after 0s [id=adp-github-deploy-plan]
 module.github_oidc.aws_iam_role_policy_attachment.plan_read: Creating...
-module.compute.aws_iam_role_policy_attachment.ssm: Creation complete after 0s [id=adp-ec2-20261206182316402900000001]
-module.github_oidc.aws_iam_role_policy_attachment.plan_read: Creation complete after 0s [id=adp-github-deploy-plan-20261206182316419700000002]
-module.github_oidc.aws_iam_role.deploy: Creating...
-module.compute.aws_iam_instance_profile.app: Creating...
-module.github_oidc.aws_iam_role.deploy: Creation complete after 1s [id=adp-github-deploy]
 module.github_oidc.aws_iam_role_policy.deploy: Creating...
-module.github_oidc.aws_iam_role_policy.deploy: Creation complete after 0s [id=adp-github-deploy:ecr-push]
-module.compute.aws_iam_instance_profile.app: Creation complete after 5s [id=adp-ec2]
+module.compute.aws_iam_role_policy_attachment.ssm: Creation complete after 1s [id=adp-ec2-20261206191544484100000001]
+module.github_oidc.aws_iam_role_policy_attachment.plan_read: Creation complete after 1s [id=adp-github-deploy-plan-20261206191544507900000002]
+module.github_oidc.aws_iam_role_policy.deploy: Creation complete after 1s [id=adp-github-deploy:ecr-push]
+module.compute.aws_iam_instance_profile.app: Creation complete after 6s [id=adp-ec2]
 module.vpc.aws_vpc.this: Still creating... [10s elapsed]
-module.vpc.aws_vpc.this: Creation complete after 15s [id=vpc-53636d9b]
+module.vpc.aws_vpc.this: Creation complete after 14s [id=vpc-71985333]
 module.vpc.aws_internet_gateway.this: Creating...
-module.vpc.aws_subnet.public[1]: Creating...
 module.compute.aws_security_group.app: Creating...
-module.vpc.aws_subnet.public[0]: Creating...
-module.compute.aws_security_group.alb: Creating...
-module.vpc.aws_subnet.public[1]: Creation complete after 0s [id=subnet-00494c36]
-module.vpc.aws_subnet.public[0]: Creation complete after 0s [id=subnet-35d477c7]
-module.vpc.aws_subnet.private[0]: Creating...
-module.vpc.aws_subnet.private[0]: Creation complete after 0s [id=subnet-f7ab6647]
 module.vpc.aws_subnet.private[1]: Creating...
-module.vpc.aws_internet_gateway.this: Creation complete after 0s [id=igw-761df6e5]
+module.vpc.aws_subnet.private[0]: Creating...
+module.compute.aws_security_group.alb: Creating...
+module.vpc.aws_subnet.public[1]: Creating...
+module.vpc.aws_subnet.public[0]: Creating...
+module.vpc.aws_subnet.private[1]: Creation complete after 0s [id=subnet-86bfe5bf]
+module.vpc.aws_subnet.private[0]: Creation complete after 0s [id=subnet-dea36c8e]
+module.vpc.aws_subnet.public[0]: Creation complete after 0s [id=subnet-9ed0d9cf]
+module.vpc.aws_subnet.public[1]: Creation complete after 0s [id=subnet-0c1c61d7]
+module.vpc.aws_internet_gateway.this: Creation complete after 0s [id=igw-4b3afb1d]
 module.vpc.aws_route_table.private: Creating...
 module.vpc.aws_route_table.public: Creating...
-module.compute.aws_security_group.alb: Creation complete after 1s [id=sg-9cf929845caa21b13]
-module.vpc.aws_route_table.private: Creation complete after 1s [id=rtb-0ced37f8]
-module.compute.aws_security_group.app: Creation complete after 1s [id=sg-127fa4e24f4465b02]
-module.compute.aws_security_group_rule.alb_http_in: Creating...
-module.vpc.aws_route_table.public: Creation complete after 1s [id=rtb-aeb29c12]
-module.vpc.aws_subnet.private[1]: Creation complete after 1s [id=subnet-6f72e5e2]
-module.vpc.aws_route_table_association.private[0]: Creating...
-module.compute.aws_security_group_rule.app_from_alb: Creating...
-module.compute.aws_security_group_rule.alb_http_in: Creation complete after 0s [id=sgrule-1021720841]
-module.vpc.aws_route_table_association.public[0]: Creating...
-module.vpc.aws_route_table_association.private[1]: Creating...
-module.vpc.aws_route_table_association.public[1]: Creating...
-module.vpc.aws_route_table_association.private[0]: Creation complete after 0s [id=rtbassoc-bfcfd0bc]
-module.compute.aws_security_group_rule.app_dns_udp_out: Creating...
-module.compute.aws_security_group_rule.alb_to_app: Creating...
-module.compute.aws_security_group_rule.app_from_alb: Creation complete after 0s [id=sgrule-3769168423]
-module.vpc.aws_route_table_association.public[1]: Creation complete after 0s [id=rtbassoc-1cc6cc7a]
-module.compute.aws_instance.app[0]: Creating...
-module.vpc.aws_route_table_association.public[0]: Creation complete after 0s [id=rtbassoc-8aa0336f]
-module.compute.aws_security_group_rule.alb_to_app: Creation complete after 0s [id=sgrule-4247404853]
+module.compute.aws_security_group.app: Creation complete after 0s [id=sg-0804a74677ae46eec]
 module.compute.aws_security_group_rule.app_dns_tcp_out: Creating...
 module.compute.aws_security_group_rule.app_https_out: Creating...
+module.vpc.aws_route_table.private: Creation complete after 0s [id=rtb-71674622]
+module.compute.aws_security_group_rule.app_dns_udp_out: Creating...
 module.compute.aws_instance.app[1]: Creating...
-module.compute.aws_security_group_rule.app_dns_udp_out: Creation complete after 0s [id=sgrule-1533300583]
-module.compute.aws_security_group_rule.app_dns_tcp_out: Creation complete after 0s [id=sgrule-2901979886]
-module.vpc.aws_route_table_association.private[1]: Creation complete after 0s [id=rtbassoc-dffcdaaa]
-module.compute.aws_security_group_rule.app_https_out: Creation complete after 0s [id=sgrule-3842852189]
-module.compute.aws_instance.app[0]: Still creating... [9s elapsed]
+module.vpc.aws_route_table_association.private[1]: Creating...
+module.vpc.aws_route_table_association.private[0]: Creating...
+module.compute.aws_instance.app[0]: Creating...
+module.compute.aws_security_group_rule.app_https_out: Creation complete after 1s [id=sgrule-2055932275]
+module.vpc.aws_route_table_association.private[1]: Creation complete after 0s [id=rtbassoc-8d1ffaa2]
+module.compute.aws_security_group.alb: Creation complete after 1s [id=sg-3f345a565150674f5]
+module.vpc.aws_route_table_association.private[0]: Creation complete after 0s [id=rtbassoc-5a7564a1]
+module.compute.aws_security_group_rule.alb_http_in: Creating...
+module.compute.aws_security_group_rule.app_dns_tcp_out: Creation complete after 1s [id=sgrule-1890662765]
+module.vpc.aws_route_table.public: Creation complete after 1s [id=rtb-06101047]
+module.compute.aws_security_group_rule.alb_to_app: Creating...
+module.compute.aws_security_group_rule.app_from_alb: Creating...
+module.vpc.aws_route_table_association.public[0]: Creating...
+module.compute.aws_security_group_rule.app_dns_udp_out: Creation complete after 0s [id=sgrule-2267923684]
+module.vpc.aws_route_table_association.public[1]: Creating...
+module.compute.aws_security_group_rule.alb_http_in: Creation complete after 0s [id=sgrule-2007518269]
+module.vpc.aws_route_table_association.public[0]: Creation complete after 0s [id=rtbassoc-214a8e19]
+module.compute.aws_security_group_rule.app_from_alb: Creation complete after 0s [id=sgrule-906975923]
+module.compute.aws_security_group_rule.alb_to_app: Creation complete after 0s [id=sgrule-2385218071]
+module.vpc.aws_route_table_association.public[1]: Creation complete after 0s [id=rtbassoc-478f3404]
 module.compute.aws_instance.app[1]: Still creating... [10s elapsed]
-module.compute.aws_instance.app[1]: Creation complete after 10s [id=i-3519af165fcb7e5e4]
-module.compute.aws_instance.app[0]: Creation complete after 11s [id=i-38e15ae2102a14400]
+module.compute.aws_instance.app[0]: Still creating... [10s elapsed]
+module.compute.aws_instance.app[1]: Creation complete after 10s [id=i-7f15edf6dffbd6f5b]
+module.compute.aws_instance.app[0]: Creation complete after 10s [id=i-0b62341830e0c24aa]
 
 Apply complete! Resources: 30 added, 0 changed, 0 destroyed.
 
@@ -737,16 +737,16 @@ Outputs:
 
 deploy_role_arn = "arn:aws:iam::000000000000:role/adp-github-deploy"
 instance_ids = [
-  "i-38e15ae2102a14400",
-  "i-3519af165fcb7e5e4",
+  "i-0b62341830e0c24aa",
+  "i-7f15edf6dffbd6f5b",
 ]
 plan_role_arn = "arn:aws:iam::000000000000:role/adp-github-deploy-plan"
 private_subnets = [
-  "subnet-f7ab6647",
-  "subnet-6f72e5e2",
+  "subnet-dea36c8e",
+  "subnet-86bfe5bf",
 ]
 public_subnets = [
-  "subnet-35d477c7",
-  "subnet-00494c36",
+  "subnet-9ed0d9cf",
+  "subnet-0c1c61d7",
 ]
-vpc_id = "vpc-53636d9b"
+vpc_id = "vpc-71985333"

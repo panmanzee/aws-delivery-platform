@@ -1,33 +1,33 @@
 module.github_oidc.aws_iam_openid_connect_provider.github: Refreshing state... [id=arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com]
 module.compute.aws_iam_role.app: Refreshing state... [id=adp-ec2]
-module.vpc.aws_vpc.this: Refreshing state... [id=vpc-53636d9b]
-module.github_oidc.aws_iam_role.deploy: Refreshing state... [id=adp-github-deploy]
+module.vpc.aws_vpc.this: Refreshing state... [id=vpc-71985333]
 module.github_oidc.aws_iam_role.plan: Refreshing state... [id=adp-github-deploy-plan]
-module.compute.aws_iam_role_policy_attachment.ssm: Refreshing state... [id=adp-ec2-20261206182316402900000001]
+module.github_oidc.aws_iam_role.deploy: Refreshing state... [id=adp-github-deploy]
+module.compute.aws_iam_role_policy_attachment.ssm: Refreshing state... [id=adp-ec2-20261206191544484100000001]
 module.compute.aws_iam_instance_profile.app: Refreshing state... [id=adp-ec2]
-module.github_oidc.aws_iam_role_policy_attachment.plan_read: Refreshing state... [id=adp-github-deploy-plan-20261206182316419700000002]
+module.github_oidc.aws_iam_role_policy_attachment.plan_read: Refreshing state... [id=adp-github-deploy-plan-20261206191544507900000002]
+module.vpc.aws_subnet.public[1]: Refreshing state... [id=subnet-0c1c61d7]
 module.github_oidc.aws_iam_role_policy.deploy: Refreshing state... [id=adp-github-deploy:ecr-push]
-module.vpc.aws_internet_gateway.this: Refreshing state... [id=igw-761df6e5]
-module.vpc.aws_subnet.public[1]: Refreshing state... [id=subnet-00494c36]
-module.vpc.aws_subnet.public[0]: Refreshing state... [id=subnet-35d477c7]
-module.vpc.aws_subnet.private[0]: Refreshing state... [id=subnet-f7ab6647]
-module.compute.aws_security_group.app: Refreshing state... [id=sg-127fa4e24f4465b02]
-module.vpc.aws_subnet.private[1]: Refreshing state... [id=subnet-6f72e5e2]
-module.compute.aws_security_group.alb: Refreshing state... [id=sg-9cf929845caa21b13]
-module.vpc.aws_route_table.public: Refreshing state... [id=rtb-aeb29c12]
-module.compute.aws_security_group_rule.alb_http_in: Refreshing state... [id=sgrule-1021720841]
-module.compute.aws_security_group_rule.app_https_out: Refreshing state... [id=sgrule-3842852189]
-module.compute.aws_security_group_rule.app_from_alb: Refreshing state... [id=sgrule-3769168423]
-module.compute.aws_security_group_rule.app_dns_tcp_out: Refreshing state... [id=sgrule-2901979886]
-module.compute.aws_security_group_rule.alb_to_app: Refreshing state... [id=sgrule-4247404853]
-module.vpc.aws_route_table.private: Refreshing state... [id=rtb-0ced37f8]
-module.compute.aws_security_group_rule.app_dns_udp_out: Refreshing state... [id=sgrule-1533300583]
-module.compute.aws_instance.app[1]: Refreshing state... [id=i-3519af165fcb7e5e4]
-module.compute.aws_instance.app[0]: Refreshing state... [id=i-38e15ae2102a14400]
-module.vpc.aws_route_table_association.public[0]: Refreshing state... [id=rtbassoc-8aa0336f]
-module.vpc.aws_route_table_association.public[1]: Refreshing state... [id=rtbassoc-1cc6cc7a]
-module.vpc.aws_route_table_association.private[0]: Refreshing state... [id=rtbassoc-bfcfd0bc]
-module.vpc.aws_route_table_association.private[1]: Refreshing state... [id=rtbassoc-dffcdaaa]
+module.vpc.aws_internet_gateway.this: Refreshing state... [id=igw-4b3afb1d]
+module.vpc.aws_subnet.private[1]: Refreshing state... [id=subnet-86bfe5bf]
+module.vpc.aws_subnet.public[0]: Refreshing state... [id=subnet-9ed0d9cf]
+module.vpc.aws_subnet.private[0]: Refreshing state... [id=subnet-dea36c8e]
+module.compute.aws_security_group.app: Refreshing state... [id=sg-0804a74677ae46eec]
+module.compute.aws_security_group.alb: Refreshing state... [id=sg-3f345a565150674f5]
+module.vpc.aws_route_table.public: Refreshing state... [id=rtb-06101047]
+module.vpc.aws_route_table.private: Refreshing state... [id=rtb-71674622]
+module.vpc.aws_route_table_association.public[0]: Refreshing state... [id=rtbassoc-214a8e19]
+module.vpc.aws_route_table_association.public[1]: Refreshing state... [id=rtbassoc-478f3404]
+module.compute.aws_security_group_rule.alb_http_in: Refreshing state... [id=sgrule-2007518269]
+module.vpc.aws_route_table_association.private[1]: Refreshing state... [id=rtbassoc-8d1ffaa2]
+module.vpc.aws_route_table_association.private[0]: Refreshing state... [id=rtbassoc-5a7564a1]
+module.compute.aws_security_group_rule.app_dns_udp_out: Refreshing state... [id=sgrule-2267923684]
+module.compute.aws_security_group_rule.alb_to_app: Refreshing state... [id=sgrule-2385218071]
+module.compute.aws_security_group_rule.app_dns_tcp_out: Refreshing state... [id=sgrule-1890662765]
+module.compute.aws_security_group_rule.app_from_alb: Refreshing state... [id=sgrule-906975923]
+module.compute.aws_security_group_rule.app_https_out: Refreshing state... [id=sgrule-2055932275]
+module.compute.aws_instance.app[1]: Refreshing state... [id=i-7f15edf6dffbd6f5b]
+module.compute.aws_instance.app[0]: Refreshing state... [id=i-0b62341830e0c24aa]
 
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
@@ -37,7 +37,7 @@ Terraform will perform the following actions:
 
   # module.compute.aws_instance.app[0] will be updated in-place
   ~ resource "aws_instance" "app" {
-        id                                   = "i-38e15ae2102a14400"
+        id                                   = "i-0b62341830e0c24aa"
         tags                                 = {
             "Name" = "adp-app-0"
         }
@@ -54,7 +54,7 @@ Terraform will perform the following actions:
 
   # module.compute.aws_instance.app[1] will be updated in-place
   ~ resource "aws_instance" "app" {
-        id                                   = "i-3519af165fcb7e5e4"
+        id                                   = "i-7f15edf6dffbd6f5b"
         tags                                 = {
             "Name" = "adp-app-1"
         }
@@ -75,5 +75,4 @@ Plan: 0 to add, 2 to change, 0 to destroy.
 
 Note: You didn't use the -out option to save this plan, so Terraform can't
 guarantee to take exactly these actions if you run "terraform apply" now.
-Releasing state lock. This may take a few moments...
 plan exit code: 2

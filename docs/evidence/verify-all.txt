@@ -12,10 +12,10 @@ All checks passed!
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-5 passed, 2 warnings in 1.03s
+5 passed, 2 warnings in 0.78s
 == image + smoke test
- ---> Running in 4ab888841c30
- ---> Removed intermediate container 4ab888841c30
+Step 14/14 : CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
+ ---> Using cache
  ---> a69266e5a973
 Successfully built a69266e5a973
 Successfully tagged delivery-api:local
@@ -25,23 +25,23 @@ http_requests_total{code="200",path="/healthz"} 2.0
 http_requests_total{code="200",path="/"} 1.0
 user=10001
 == trivy (fails on fixable HIGH/CRITICAL)
-2026-12-06T18:17:51Z	INFO	[vulndb] Need to update DB
-2026-12-06T18:17:51Z	INFO	[vulndb] Downloading vulnerability DB...
-2026-12-06T18:17:51Z	INFO	[vulndb] Downloading artifact...	repo="mirror.gcr.io/aquasec/trivy-db:2"
-2026-12-06T18:18:42Z	INFO	[vulndb] Artifact successfully downloaded	repo="mirror.gcr.io/aquasec/trivy-db:2"
-2026-12-06T18:18:42Z	INFO	[vuln] Vulnerability scanning is enabled
-2026-12-06T18:18:42Z	INFO	[secret] Secret scanning is enabled
-2026-12-06T18:18:42Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
-2026-12-06T18:18:42Z	INFO	[secret] Please see also https://aquasecurity.github.io/trivy/v0.58/docs/scanner/secret#recommendation for faster secret detection
-2026-12-06T18:18:52Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="h11" version="0.16.0"
-2026-12-06T18:18:52Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="prometheus_client" version="0.21.1"
-2026-12-06T18:18:52Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="uvicorn" version="0.34.0"
-2026-12-06T18:18:52Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="pip" version="25.0.1"
-2026-12-06T18:18:53Z	INFO	Detected OS	family="debian" version="13.8"
-2026-12-06T18:18:53Z	INFO	[debian] Detecting vulnerabilities...	os_version="13" pkg_num=87
-2026-12-06T18:18:53Z	INFO	Number of language-specific files	num=1
-2026-12-06T18:18:53Z	INFO	[python-pkg] Detecting vulnerabilities...
-2026-12-06T18:18:53Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://aquasecurity.github.io/trivy/v0.58/docs/scanner/vulnerability#severity-selection for details.
+2026-12-06T19:11:17Z	INFO	[vulndb] Need to update DB
+2026-12-06T19:11:17Z	INFO	[vulndb] Downloading vulnerability DB...
+2026-12-06T19:11:17Z	INFO	[vulndb] Downloading artifact...	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-12-06T19:12:14Z	INFO	[vulndb] Artifact successfully downloaded	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-12-06T19:12:14Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-06T19:12:14Z	INFO	[secret] Secret scanning is enabled
+2026-12-06T19:12:14Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-12-06T19:12:14Z	INFO	[secret] Please see also https://aquasecurity.github.io/trivy/v0.58/docs/scanner/secret#recommendation for faster secret detection
+2026-12-06T19:12:25Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="h11" version="0.16.0"
+2026-12-06T19:12:25Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="prometheus_client" version="0.21.1"
+2026-12-06T19:12:25Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="uvicorn" version="0.34.0"
+2026-12-06T19:12:25Z	INFO	[python] License acquired from METADATA classifiers may be subject to additional terms	name="pip" version="25.0.1"
+2026-12-06T19:12:26Z	INFO	Detected OS	family="debian" version="13.8"
+2026-12-06T19:12:26Z	INFO	[debian] Detecting vulnerabilities...	os_version="13" pkg_num=87
+2026-12-06T19:12:26Z	INFO	Number of language-specific files	num=1
+2026-12-06T19:12:26Z	INFO	[python-pkg] Detecting vulnerabilities...
+2026-12-06T19:12:26Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://aquasecurity.github.io/trivy/v0.58/docs/scanner/vulnerability#severity-selection for details.
 
 delivery-api:local (debian 13.8)
 ================================
@@ -66,11 +66,11 @@ Success! The configuration is valid.
 Success! The configuration is valid.
 
 == localstack apply
-aws_s3_bucket.state: Refreshing state... [id=adp-tfstate]
 aws_dynamodb_table.lock: Refreshing state... [id=adp-tf-lock]
-aws_s3_bucket_public_access_block.state: Refreshing state... [id=adp-tfstate]
-aws_s3_bucket_server_side_encryption_configuration.state: Refreshing state... [id=adp-tfstate]
+aws_s3_bucket.state: Refreshing state... [id=adp-tfstate]
 aws_s3_bucket_versioning.state: Refreshing state... [id=adp-tfstate]
+aws_s3_bucket_server_side_encryption_configuration.state: Refreshing state... [id=adp-tfstate]
+aws_s3_bucket_public_access_block.state: Refreshing state... [id=adp-tfstate]
 
 Note: Objects have changed outside of Terraform
 
@@ -198,16 +198,16 @@ Terraform will perform the following actions:
     }
 
 Plan: 5 to add, 0 to change, 0 to destroy.
-aws_s3_bucket.state: Creating...
 aws_dynamodb_table.lock: Creating...
-aws_s3_bucket.state: Creation complete after 1s [id=adp-tfstate]
+aws_s3_bucket.state: Creating...
+aws_s3_bucket.state: Creation complete after 0s [id=adp-tfstate]
 aws_s3_bucket_public_access_block.state: Creating...
 aws_s3_bucket_versioning.state: Creating...
 aws_s3_bucket_server_side_encryption_configuration.state: Creating...
-aws_s3_bucket_public_access_block.state: Creation complete after 0s [id=adp-tfstate]
-aws_s3_bucket_server_side_encryption_configuration.state: Creation complete after 0s [id=adp-tfstate]
-aws_dynamodb_table.lock: Creation complete after 2s [id=adp-tf-lock]
-aws_s3_bucket_versioning.state: Creation complete after 1s [id=adp-tfstate]
+aws_s3_bucket_public_access_block.state: Creation complete after 1s [id=adp-tfstate]
+aws_s3_bucket_server_side_encryption_configuration.state: Creation complete after 1s [id=adp-tfstate]
+aws_dynamodb_table.lock: Creation complete after 1s [id=adp-tf-lock]
+aws_s3_bucket_versioning.state: Creation complete after 2s [id=adp-tfstate]
 
 Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
 
@@ -337,7 +337,7 @@ Terraform will perform the following actions:
           + "Name" = "adp-app-0"
         }
       + tenancy                              = (known after apply)
-      + user_data                            = "c9ba6b0428087d75ed411b928f370bcf016720ac"
+      + user_data                            = "37f5a741475b7171cb253f608456fce5ade71b38"
       + user_data_base64                     = (known after apply)
       + user_data_replace_on_change          = true
       + vpc_security_group_ids               = (known after apply)
@@ -417,7 +417,7 @@ Terraform will perform the following actions:
           + "Name" = "adp-app-1"
         }
       + tenancy                              = (known after apply)
-      + user_data                            = "c9ba6b0428087d75ed411b928f370bcf016720ac"
+      + user_data                            = "37f5a741475b7171cb253f608456fce5ade71b38"
       + user_data_base64                     = (known after apply)
       + user_data_replace_on_change          = true
       + vpc_security_group_ids               = (known after apply)
@@ -903,68 +903,68 @@ Changes to Outputs:
     ]
   + vpc_id           = (known after apply)
 module.github_oidc.aws_iam_openid_connect_provider.github: Creating...
-module.compute.aws_iam_role.app: Creating...
 module.vpc.aws_vpc.this: Creating...
+module.compute.aws_iam_role.app: Creating...
 module.github_oidc.aws_iam_openid_connect_provider.github: Creation complete after 1s [id=arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com]
+module.github_oidc.aws_iam_role.deploy: Creating...
 module.github_oidc.aws_iam_role.plan: Creating...
 module.compute.aws_iam_role.app: Creation complete after 1s [id=adp-ec2]
 module.compute.aws_iam_role_policy_attachment.ssm: Creating...
+module.compute.aws_iam_instance_profile.app: Creating...
+module.github_oidc.aws_iam_role.deploy: Creation complete after 0s [id=adp-github-deploy]
 module.github_oidc.aws_iam_role.plan: Creation complete after 0s [id=adp-github-deploy-plan]
 module.github_oidc.aws_iam_role_policy_attachment.plan_read: Creating...
-module.compute.aws_iam_role_policy_attachment.ssm: Creation complete after 0s [id=adp-ec2-20261206182316402900000001]
-module.github_oidc.aws_iam_role_policy_attachment.plan_read: Creation complete after 0s [id=adp-github-deploy-plan-20261206182316419700000002]
-module.github_oidc.aws_iam_role.deploy: Creating...
-module.compute.aws_iam_instance_profile.app: Creating...
-module.github_oidc.aws_iam_role.deploy: Creation complete after 1s [id=adp-github-deploy]
 module.github_oidc.aws_iam_role_policy.deploy: Creating...
-module.github_oidc.aws_iam_role_policy.deploy: Creation complete after 0s [id=adp-github-deploy:ecr-push]
-module.compute.aws_iam_instance_profile.app: Creation complete after 5s [id=adp-ec2]
+module.compute.aws_iam_role_policy_attachment.ssm: Creation complete after 1s [id=adp-ec2-20261206191544484100000001]
+module.github_oidc.aws_iam_role_policy_attachment.plan_read: Creation complete after 1s [id=adp-github-deploy-plan-20261206191544507900000002]
+module.github_oidc.aws_iam_role_policy.deploy: Creation complete after 1s [id=adp-github-deploy:ecr-push]
+module.compute.aws_iam_instance_profile.app: Creation complete after 6s [id=adp-ec2]
 module.vpc.aws_vpc.this: Still creating... [10s elapsed]
-module.vpc.aws_vpc.this: Creation complete after 15s [id=vpc-53636d9b]
+module.vpc.aws_vpc.this: Creation complete after 14s [id=vpc-71985333]
 module.vpc.aws_internet_gateway.this: Creating...
-module.vpc.aws_subnet.public[1]: Creating...
 module.compute.aws_security_group.app: Creating...
-module.vpc.aws_subnet.public[0]: Creating...
-module.compute.aws_security_group.alb: Creating...
-module.vpc.aws_subnet.public[1]: Creation complete after 0s [id=subnet-00494c36]
-module.vpc.aws_subnet.public[0]: Creation complete after 0s [id=subnet-35d477c7]
-module.vpc.aws_subnet.private[0]: Creating...
-module.vpc.aws_subnet.private[0]: Creation complete after 0s [id=subnet-f7ab6647]
 module.vpc.aws_subnet.private[1]: Creating...
-module.vpc.aws_internet_gateway.this: Creation complete after 0s [id=igw-761df6e5]
+module.vpc.aws_subnet.private[0]: Creating...
+module.compute.aws_security_group.alb: Creating...
+module.vpc.aws_subnet.public[1]: Creating...
+module.vpc.aws_subnet.public[0]: Creating...
+module.vpc.aws_subnet.private[1]: Creation complete after 0s [id=subnet-86bfe5bf]
+module.vpc.aws_subnet.private[0]: Creation complete after 0s [id=subnet-dea36c8e]
+module.vpc.aws_subnet.public[0]: Creation complete after 0s [id=subnet-9ed0d9cf]
+module.vpc.aws_subnet.public[1]: Creation complete after 0s [id=subnet-0c1c61d7]
+module.vpc.aws_internet_gateway.this: Creation complete after 0s [id=igw-4b3afb1d]
 module.vpc.aws_route_table.private: Creating...
 module.vpc.aws_route_table.public: Creating...
-module.compute.aws_security_group.alb: Creation complete after 1s [id=sg-9cf929845caa21b13]
-module.vpc.aws_route_table.private: Creation complete after 1s [id=rtb-0ced37f8]
-module.compute.aws_security_group.app: Creation complete after 1s [id=sg-127fa4e24f4465b02]
-module.compute.aws_security_group_rule.alb_http_in: Creating...
-module.vpc.aws_route_table.public: Creation complete after 1s [id=rtb-aeb29c12]
-module.vpc.aws_subnet.private[1]: Creation complete after 1s [id=subnet-6f72e5e2]
-module.vpc.aws_route_table_association.private[0]: Creating...
-module.compute.aws_security_group_rule.app_from_alb: Creating...
-module.compute.aws_security_group_rule.alb_http_in: Creation complete after 0s [id=sgrule-1021720841]
-module.vpc.aws_route_table_association.public[0]: Creating...
-module.vpc.aws_route_table_association.private[1]: Creating...
-module.vpc.aws_route_table_association.public[1]: Creating...
-module.vpc.aws_route_table_association.private[0]: Creation complete after 0s [id=rtbassoc-bfcfd0bc]
-module.compute.aws_security_group_rule.app_dns_udp_out: Creating...
-module.compute.aws_security_group_rule.alb_to_app: Creating...
-module.compute.aws_security_group_rule.app_from_alb: Creation complete after 0s [id=sgrule-3769168423]
-module.vpc.aws_route_table_association.public[1]: Creation complete after 0s [id=rtbassoc-1cc6cc7a]
-module.compute.aws_instance.app[0]: Creating...
-module.vpc.aws_route_table_association.public[0]: Creation complete after 0s [id=rtbassoc-8aa0336f]
-module.compute.aws_security_group_rule.alb_to_app: Creation complete after 0s [id=sgrule-4247404853]
+module.compute.aws_security_group.app: Creation complete after 0s [id=sg-0804a74677ae46eec]
 module.compute.aws_security_group_rule.app_dns_tcp_out: Creating...
 module.compute.aws_security_group_rule.app_https_out: Creating...
+module.vpc.aws_route_table.private: Creation complete after 0s [id=rtb-71674622]
+module.compute.aws_security_group_rule.app_dns_udp_out: Creating...
 module.compute.aws_instance.app[1]: Creating...
-module.compute.aws_security_group_rule.app_dns_udp_out: Creation complete after 0s [id=sgrule-1533300583]
-module.compute.aws_security_group_rule.app_dns_tcp_out: Creation complete after 0s [id=sgrule-2901979886]
-module.vpc.aws_route_table_association.private[1]: Creation complete after 0s [id=rtbassoc-dffcdaaa]
-module.compute.aws_security_group_rule.app_https_out: Creation complete after 0s [id=sgrule-3842852189]
-module.compute.aws_instance.app[0]: Still creating... [9s elapsed]
+module.vpc.aws_route_table_association.private[1]: Creating...
+module.vpc.aws_route_table_association.private[0]: Creating...
+module.compute.aws_instance.app[0]: Creating...
+module.compute.aws_security_group_rule.app_https_out: Creation complete after 1s [id=sgrule-2055932275]
+module.vpc.aws_route_table_association.private[1]: Creation complete after 0s [id=rtbassoc-8d1ffaa2]
+module.compute.aws_security_group.alb: Creation complete after 1s [id=sg-3f345a565150674f5]
+module.vpc.aws_route_table_association.private[0]: Creation complete after 0s [id=rtbassoc-5a7564a1]
+module.compute.aws_security_group_rule.alb_http_in: Creating...
+module.compute.aws_security_group_rule.app_dns_tcp_out: Creation complete after 1s [id=sgrule-1890662765]
+module.vpc.aws_route_table.public: Creation complete after 1s [id=rtb-06101047]
+module.compute.aws_security_group_rule.alb_to_app: Creating...
+module.compute.aws_security_group_rule.app_from_alb: Creating...
+module.vpc.aws_route_table_association.public[0]: Creating...
+module.compute.aws_security_group_rule.app_dns_udp_out: Creation complete after 0s [id=sgrule-2267923684]
+module.vpc.aws_route_table_association.public[1]: Creating...
+module.compute.aws_security_group_rule.alb_http_in: Creation complete after 0s [id=sgrule-2007518269]
+module.vpc.aws_route_table_association.public[0]: Creation complete after 0s [id=rtbassoc-214a8e19]
+module.compute.aws_security_group_rule.app_from_alb: Creation complete after 0s [id=sgrule-906975923]
+module.compute.aws_security_group_rule.alb_to_app: Creation complete after 0s [id=sgrule-2385218071]
+module.vpc.aws_route_table_association.public[1]: Creation complete after 0s [id=rtbassoc-478f3404]
 module.compute.aws_instance.app[1]: Still creating... [10s elapsed]
-module.compute.aws_instance.app[1]: Creation complete after 10s [id=i-3519af165fcb7e5e4]
-module.compute.aws_instance.app[0]: Creation complete after 11s [id=i-38e15ae2102a14400]
+module.compute.aws_instance.app[0]: Still creating... [10s elapsed]
+module.compute.aws_instance.app[1]: Creation complete after 10s [id=i-7f15edf6dffbd6f5b]
+module.compute.aws_instance.app[0]: Creation complete after 10s [id=i-0b62341830e0c24aa]
 
 Apply complete! Resources: 30 added, 0 changed, 0 destroyed.
 
@@ -972,43 +972,43 @@ Outputs:
 
 deploy_role_arn = "arn:aws:iam::000000000000:role/adp-github-deploy"
 instance_ids = [
-  "i-38e15ae2102a14400",
-  "i-3519af165fcb7e5e4",
+  "i-0b62341830e0c24aa",
+  "i-7f15edf6dffbd6f5b",
 ]
 plan_role_arn = "arn:aws:iam::000000000000:role/adp-github-deploy-plan"
 private_subnets = [
-  "subnet-f7ab6647",
-  "subnet-6f72e5e2",
+  "subnet-dea36c8e",
+  "subnet-86bfe5bf",
 ]
 public_subnets = [
-  "subnet-35d477c7",
-  "subnet-00494c36",
+  "subnet-9ed0d9cf",
+  "subnet-0c1c61d7",
 ]
-vpc_id = "vpc-53636d9b"
+vpc_id = "vpc-71985333"
 plan exit code: 2
 ## vpcs
-vpc-53636d9b	10.20.0.0/16
+vpc-71985333	10.20.0.0/16
 ## subnets
-subnet-35d477c7	10.20.0.0/24	ap-southeast-1a	False
-subnet-00494c36	10.20.1.0/24	ap-southeast-1b	False
-subnet-f7ab6647	10.20.10.0/24	ap-southeast-1a	False
-subnet-6f72e5e2	10.20.11.0/24	ap-southeast-1b	False
+subnet-9ed0d9cf	10.20.0.0/24	ap-southeast-1a	False
+subnet-0c1c61d7	10.20.1.0/24	ap-southeast-1b	False
+subnet-dea36c8e	10.20.10.0/24	ap-southeast-1a	False
+subnet-86bfe5bf	10.20.11.0/24	ap-southeast-1b	False
 ## igw
-igw-761df6e5	vpc-53636d9b
+igw-4b3afb1d	vpc-71985333
 ## instances
-i-3519af165fcb7e5e4	subnet-6f72e5e2	running	adp-app-1
-i-38e15ae2102a14400	subnet-f7ab6647	running	adp-app-0
+i-7f15edf6dffbd6f5b	subnet-86bfe5bf	running	adp-app-1
+i-0b62341830e0c24aa	subnet-dea36c8e	running	adp-app-0
 ## security groups
-adp-app	sg-127fa4e24f4465b02
-adp-alb	sg-9cf929845caa21b13
+adp-app	sg-0804a74677ae46eec
+adp-alb	sg-3f345a565150674f5
 ## iam roles
 adp-github-deploy-plan	arn:aws:iam::000000000000:role/adp-github-deploy-plan
-adp-ec2	arn:aws:iam::000000000000:role/adp-ec2
 adp-github-deploy	arn:aws:iam::000000000000:role/adp-github-deploy
+adp-ec2	arn:aws:iam::000000000000:role/adp-ec2
 ## oidc providers
 OPENIDCONNECTPROVIDERLIST	arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com
 ## state bucket
-2026-12-07 01:23:42      43224 envs/localstack/terraform.tfstate
+2026-12-07 02:16:07      43223 envs/localstack/terraform.tfstate
 ## lock table
 adp-tf-lock	ACTIVE	LockID
 ALL CHECKS PASSED

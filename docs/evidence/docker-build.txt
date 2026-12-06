@@ -1,5 +1,5 @@
- ---> Running in 4ab888841c30
- ---> Removed intermediate container 4ab888841c30
+Step 14/14 : CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
+ ---> Using cache
  ---> a69266e5a973
 Successfully built a69266e5a973
 Successfully tagged delivery-api:local

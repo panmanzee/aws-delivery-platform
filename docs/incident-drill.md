@@ -15,4 +15,6 @@ Scenario: a bad release makes `/` return 500 for a share of requests.
 ## Drill status
 Done live on 2026-12-05 in kind with Prometheus scraping the pods. The fault was a release that sets `FAULT_ERROR_PERCENT=50` (app feature, default 0). `/healthz` stays green, so only the SLO alert notices it. The alert fired, `git revert` fixed it through Argo CD, and the alert cleared. Raw output: `docs/evidence/drill.txt`. Write-up with timeline: `docs/postmortem-2026-12-05.md`.
 
+Rerun on 2026-12-06 with the corrected SLI (`docs/evidence/drill-rerun.txt`, screenshot in the README, taken with `scripts/screenshot-dashboard.sh`).
+
 To repeat it: `bash scripts/kind-argocd.sh && bash scripts/kind-monitoring.sh`, add the env var to `k8s/base/deployment.yaml`, push, and poll `bash scripts/drill-snapshot.sh <label>` until `AvailabilityFastBurn` is firing. Then revert the commit.

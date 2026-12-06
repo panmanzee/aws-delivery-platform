@@ -1,0 +1,111 @@
+=== baseline-healthy 2026-12-06T18:53:13Z
+-- argo cd: Synced 73c9bbc0f429f50f2fdfae17bf92eb9975fc6ec4 Healthy
+-- deployment env: 
+-- error ratio 5m:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796583197.060,"0"]}]}}
+-- error ratio 1h:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796583198.073,"0"]}]}}
+-- alerts:
+{"status":"success","data":{"alerts":[]}}
+fault commit cb82f08
+=== fault-poll-1 2026-12-06T18:54:23Z
+-- argo cd: Synced cb82f0848fe93d342d8ce7affbf27585088eb901 Healthy
+-- deployment env: [{"name":"FAULT_ERROR_PERCENT","value":"50"}]
+-- error ratio 5m:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796583264.869,"0.025060715049405085"]}]}}
+-- error ratio 1h:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796583265.175,"0.01731603623745947"]}]}}
+-- alerts:
+{"status":"success","data":{"alerts":[]}}
+=== fault-poll-2 2026-12-06T18:55:06Z
+-- argo cd: Synced cb82f0848fe93d342d8ce7affbf27585088eb901 Healthy
+-- deployment env: [{"name":"FAULT_ERROR_PERCENT","value":"50"}]
+-- error ratio 5m:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796583308.302,"0.10968748677925855"]}]}}
+-- error ratio 1h:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796583308.876,"0.06838417861020323"]}]}}
+-- alerts:
+{"status":"success","data":{"alerts":[]}}
+=== fault-poll-3 2026-12-06T18:55:56Z
+-- argo cd: Synced cb82f0848fe93d342d8ce7affbf27585088eb901 Healthy
+-- deployment env: [{"name":"FAULT_ERROR_PERCENT","value":"50"}]
+-- error ratio 5m:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796583357.969,"0.1876506714696135"]}]}}
+-- error ratio 1h:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796583358.409,"0.10825593207793988"]}]}}
+-- alerts:
+{"status":"success","data":{"alerts":[{"labels":{"alertname":"AvailabilityFastBurn","severity":"page"},"annotations":{"runbook":"docs/incident-drill.md","summary":"delivery-api burning error budget fast"},"state":"pending","activeAt":"2026-12-06T18:55:12.715745151Z","value":"1.876506714696135e-01"}]}}
+=== fault-poll-4 2026-12-06T18:57:21Z
+-- argo cd: Synced 039f97d6da113915b8e9e455d0d4993c772b180c Healthy
+-- deployment env: [{"name":"FAULT_ERROR_PERCENT","value":"50"}]
+-- error ratio 5m:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796583446.831,"0.3256107221430081"]}]}}
+-- error ratio 1h:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796583448.112,"0.16101998510560853"]}]}}
+-- alerts:
+{"status":"success","data":{"alerts":[{"labels":{"alertname":"AvailabilityFastBurn","severity":"page"},"annotations":{"runbook":"docs/incident-drill.md","summary":"delivery-api burning error budget fast"},"state":"firing","activeAt":"2026-12-06T18:55:12.715745151Z","value":"3.256107221430081e-01"}]}}
+revert pushed a1fdd02
+=== recover-poll-1 2026-12-06T18:59:27Z
+-- argo cd: Synced 039f97d6da113915b8e9e455d0d4993c772b180c Healthy
+-- deployment env: [{"name":"FAULT_ERROR_PERCENT","value":"50"}]
+-- error ratio 5m:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796583569.039,"0.5016376545723853"]}]}}
+-- error ratio 1h:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796583569.794,"0.22123700609242808"]}]}}
+-- alerts:
+{"status":"success","data":{"alerts":[{"labels":{"alertname":"AvailabilityFastBurn","severity":"page"},"annotations":{"runbook":"docs/incident-drill.md","summary":"delivery-api burning error budget fast"},"state":"firing","activeAt":"2026-12-06T18:55:12.715745151Z","value":"5.016376545723853e-01"}]}}
+=== recover-poll-2 2026-12-06T19:00:14Z
+-- argo cd: Synced a1fdd029b87345f9fb024d7c251092dea1666922 Healthy
+-- deployment env: 
+-- error ratio 5m:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796583614.861,"0.5042011849135489"]}]}}
+-- error ratio 1h:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796583615.290,"0.23752416931546425"]}]}}
+-- alerts:
+{"status":"success","data":{"alerts":[{"labels":{"alertname":"AvailabilityFastBurn","severity":"page"},"annotations":{"runbook":"docs/incident-drill.md","summary":"delivery-api burning error budget fast"},"state":"firing","activeAt":"2026-12-06T18:55:12.715745151Z","value":"5.042011849135489e-01"}]}}
+=== recover-poll-3 2026-12-06T19:00:56Z
+-- argo cd: Synced a1fdd029b87345f9fb024d7c251092dea1666922 Healthy
+-- deployment env: 
+-- error ratio 5m:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796583657.146,"0.4383159888087658"]}]}}
+-- error ratio 1h:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796583657.625,"0.2260320574984014"]}]}}
+-- alerts:
+{"status":"success","data":{"alerts":[{"labels":{"alertname":"AvailabilityFastBurn","severity":"page"},"annotations":{"runbook":"docs/incident-drill.md","summary":"delivery-api burning error budget fast"},"state":"firing","activeAt":"2026-12-06T18:55:12.715745151Z","value":"4.383159888087658e-01"}]}}
+=== recover-poll-4 2026-12-06T19:01:57Z
+-- argo cd: Synced e177f723dbd40e3709cabe9c3931cd90ce16a5b9 Healthy
+-- deployment env: 
+-- error ratio 5m:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796583719.441,"0.3225725872258445"]}]}}
+-- error ratio 1h:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796583720.043,"0.2094246359186257"]}]}}
+-- alerts:
+{"status":"success","data":{"alerts":[{"labels":{"alertname":"AvailabilityFastBurn","severity":"page"},"annotations":{"runbook":"docs/incident-drill.md","summary":"delivery-api burning error budget fast"},"state":"firing","activeAt":"2026-12-06T18:55:12.715745151Z","value":"3.225725872258445e-01"}]}}
+=== recover-poll-5 2026-12-06T19:02:55Z
+-- argo cd: Synced e177f723dbd40e3709cabe9c3931cd90ce16a5b9 Healthy
+-- deployment env: 
+-- error ratio 5m:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796583776.255,"0.21974757382062443"]}]}}
+-- error ratio 1h:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796583776.655,"0.1955650587435919"]}]}}
+-- alerts:
+{"status":"success","data":{"alerts":[{"labels":{"alertname":"AvailabilityFastBurn","severity":"page"},"annotations":{"runbook":"docs/incident-drill.md","summary":"delivery-api burning error budget fast"},"state":"firing","activeAt":"2026-12-06T18:55:12.715745151Z","value":"2.1974757382062443e-01"}]}}
+=== recover-poll-6 2026-12-06T19:03:56Z
+-- argo cd: Synced e177f723dbd40e3709cabe9c3931cd90ce16a5b9 Healthy
+-- deployment env: 
+-- error ratio 5m:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796583838.165,"0.12706540998327825"]}]}}
+-- error ratio 1h:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796583838.831,"0.1825295037907463"]}]}}
+-- alerts:
+{"status":"success","data":{"alerts":[{"labels":{"alertname":"AvailabilityFastBurn","severity":"page"},"annotations":{"runbook":"docs/incident-drill.md","summary":"delivery-api burning error budget fast"},"state":"firing","activeAt":"2026-12-06T18:55:12.715745151Z","value":"1.2706540998327825e-01"}]}}
+=== recover-poll-7 2026-12-06T19:05:08Z
+-- argo cd: Synced e177f723dbd40e3709cabe9c3931cd90ce16a5b9 Healthy
+-- deployment env: 
+-- error ratio 5m:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_5m"},"value":[1796583910.099,"0"]}]}}
+-- error ratio 1h:
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"job:http_requests:ratio_errors_1h"},"value":[1796583910.672,"0.16858506802445647"]}]}}
+-- alerts:
+{"status":"success","data":{"alerts":[]}}
+DRILL_DONE
