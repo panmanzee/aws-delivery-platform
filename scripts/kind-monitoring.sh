@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # prometheus + grafana + load generator in the kind cluster made by kind-argocd.sh
-set -uo pipefail
+set -euo pipefail
 cd "$(dirname "$0")/.."
 EV=docs/evidence; mkdir -p $EV
 kubectl() { docker exec -i adp-control-plane kubectl --kubeconfig /etc/kubernetes/admin.conf "$@"; }
@@ -10,7 +10,7 @@ name, key, path = sys.argv[1:4]
 print(json.dumps({"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": name, "namespace": "monitoring"}, "data": {key: open(path).read()}}))
 PY
 }
-kubectl create ns monitoring 2>/dev/null
+kubectl create ns monitoring 2>/dev/null || true
 cm prometheus-rules slo.yml monitoring/rules/slo.yml | kubectl apply -f -
 cm grafana-dashboard delivery-api-slo.json monitoring/grafana/delivery-api-slo.json | kubectl apply -f -
 kubectl apply -f - < k8s/monitoring/stack.yaml

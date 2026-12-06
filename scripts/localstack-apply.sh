@@ -9,12 +9,17 @@ AWS="aws --endpoint-url http://localhost:4566"
 
 if [ -z "${CI:-}" ]; then
   docker rm -f adp-localstack >/dev/null 2>&1 || true
-  docker run -d --name adp-localstack -p 4566:4566 localstack/localstack:3.8 >/dev/null
+  docker run -d --name adp-localstack -p 4566:4566 localstack/localstack:3.8@sha256:b279c01f4cfb8f985a482e4014cabc1e2697b9d7a6c8c8db2e40f4d9f93687c7 >/dev/null
 fi
-for i in $(seq 1 60); do
-  curl -sf http://localhost:4566/_localstack/health >/dev/null && break
+healthy=0
+for _ in $(seq 1 60); do
+  if curl -sf http://localhost:4566/_localstack/health >/dev/null; then healthy=1; break; fi
   sleep 2
 done
+if [ "$healthy" != 1 ]; then
+  echo "LocalStack did not become healthy within 120 s" >&2
+  exit 1
+fi
 curl -s http://localhost:4566/_localstack/health | python3 -m json.tool > "$EV/localstack-health.json"
 
 terraform -chdir=infra/bootstrap init -input=false -no-color > /dev/null
