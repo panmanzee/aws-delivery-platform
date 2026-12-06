@@ -76,3 +76,26 @@ tests:
         exp_samples:
           - labels: 'job:http_requests:ratio_errors_1h'
             value: 0
+  # fast /healthz probes must not dilute p95: real traffic is slow (all in the 0.5 bucket), probes are fast
+  - interval: 1m
+    input_series:
+      - series: 'http_request_duration_seconds_bucket{job="delivery-api",path="/",le="0.1"}'
+        values: '0+0x30'
+      - series: 'http_request_duration_seconds_bucket{job="delivery-api",path="/",le="0.5"}'
+        values: '0+10x30'
+      - series: 'http_request_duration_seconds_bucket{job="delivery-api",path="/",le="+Inf"}'
+        values: '0+10x30'
+      - series: 'http_request_duration_seconds_bucket{job="delivery-api",path="/healthz",le="0.1"}'
+        values: '0+1000x30'
+      - series: 'http_request_duration_seconds_bucket{job="delivery-api",path="/healthz",le="0.5"}'
+        values: '0+1000x30'
+      - series: 'http_request_duration_seconds_bucket{job="delivery-api",path="/healthz",le="+Inf"}'
+        values: '0+1000x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: LatencyP95High
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+            exp_annotations:
+              summary: "delivery-api p95 latency over 300ms"

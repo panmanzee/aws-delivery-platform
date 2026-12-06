@@ -1,4 +1,4 @@
-# Probe traffic (/healthz) is excluded: it is always 200 and would dilute the ratio.
+# Probe traffic (/healthz) is excluded from the error ratio and from the latency alert: it is always 200 and would dilute the ratio.
 # "or vector(0)": a healthy service has no 5xx series at all; without it the ratio would be "no data" instead of 0.
 groups:
   - name: delivery-api-slo
@@ -26,7 +26,7 @@ groups:
       - alert: LatencyP95High
         expr: |
           histogram_quantile(0.95,
-            sum by (le) (rate(http_request_duration_seconds_bucket{job="delivery-api"}[5m]))) > 0.3
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="delivery-api",path!="/healthz"}[5m]))) > 0.3
         for: 10m
         labels:
           severity: ticket
