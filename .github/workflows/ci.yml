@@ -12,8 +12,8 @@ jobs:
   app:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
@@ -29,11 +29,11 @@ jobs:
     env:
       IMAGE: ghcr.io/panmanzee/aws-delivery-platform
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: docker build -t $IMAGE:sha-${GITHUB_SHA::7} .
       - name: trivy scan
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 image \
             --severity HIGH,CRITICAL --ignore-unfixed --no-progress --exit-code 1 \
             $IMAGE:sha-${GITHUB_SHA::7}
       - name: push to GHCR
@@ -49,7 +49,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: set image tag in k8s/base
         run: |
           sed -i "s/newTag: .*/newTag: sha-${GITHUB_SHA::7}/" k8s/base/kustomization.yaml
@@ -60,13 +60,13 @@ jobs:
   terraform:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: 1.9.8
       - run: terraform fmt -check -recursive infra
       - run: |
-          for d in infra/bootstrap infra/envs/localstack; do
+          for d in infra/bootstrap infra/envs/localstack infra/envs/aws; do
             terraform -chdir=$d init -backend=false -input=false
             terraform -chdir=$d validate
           done
@@ -74,27 +74,27 @@ jobs:
   slo-rules:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: |
           docker run --rm -v "$PWD/monitoring/rules:/r" -w /r --entrypoint promtool \
-            prom/prometheus:v2.55.1 test rules slo_test.yml
+            prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3 test rules slo_test.yml
 
   localstack-apply:
     runs-on: ubuntu-latest
     needs: terraform
     services:
       localstack:
-        image: localstack/localstack:3.8
+        image: localstack/localstack:3.8@sha256:b279c01f4cfb8f985a482e4014cabc1e2697b9d7a6c8c8db2e40f4d9f93687c7
         ports:
           - 4566:4566
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: 1.9.8
           terraform_wrapper: false
       - run: bash scripts/localstack-apply.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: localstack-evidence

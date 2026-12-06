@@ -55,10 +55,18 @@ spec:
     metadata: {labels: {app: prometheus}}
     spec:
       serviceAccountName: prometheus
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: prometheus
-          image: prom/prometheus:v2.55.1
-          args: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=6h, --web.enable-lifecycle]
+          image: prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3
+          args: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=6h]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
           ports: [{containerPort: 9090}]
           resources:
             requests: {cpu: 50m, memory: 128Mi}
@@ -101,10 +109,20 @@ spec:
   template:
     metadata: {labels: {app: grafana}}
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 472
+        fsGroup: 472
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: grafana
-          image: grafana/grafana:11.3.0
+          image: grafana/grafana:11.3.0@sha256:a0f881232a6fb71a0554a47d0fe2203b6888fe77f4cefb7ea62bed7eb54e13c3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
           env:
+            # Anonymous Viewer access is for the local kind demo only. The Service is ClusterIP
+            # (no outside access); reach it with `kubectl port-forward` bound to 127.0.0.1.
             - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
             - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer}
           ports: [{containerPort: 3000}]
@@ -125,6 +143,7 @@ apiVersion: v1
 kind: Service
 metadata: {name: grafana, namespace: monitoring}
 spec:
+  type: ClusterIP
   selector: {app: grafana}
   ports: [{port: 3000}]
 ---
@@ -137,9 +156,17 @@ spec:
   template:
     metadata: {labels: {app: loadgen}}
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: loadgen
-          image: busybox:1.36
+          image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
           command: [sh, -c, "while true; do wget -q -O /dev/null -T 2 http://delivery-api.delivery.svc/ ; wget -q -O /dev/null -T 2 http://delivery-api.delivery.svc/healthz; sleep 0.2; done"]
           resources:
             requests: {cpu: 10m, memory: 8Mi}
