@@ -15,4 +15,5 @@ Traffic from the ALB to the instances stays HTTP on port 8080 inside the VPC. Th
 ## Consequences
 - The code path for HTTPS exists and is validated, but never applied, because no certificate exists.
 - Any real deployment with user data must set `certificate_arn` and own a domain.
+- `/metrics` is not public: a listener rule on the forwarding listener answers it with a fixed 404, so only the in-cluster Prometheus scrape reaches it.
 - End-to-end encryption to the instance (TLS on 8080) is not done; for most apps TLS ending at the ALB is accepted.

@@ -2,7 +2,7 @@
 # Stitch recorded terminal MP4s and UI PNGs into docs/demo/delivery.gif (<= 45 s, <= 8 MB, 1200 px wide, loops).
 set -euo pipefail
 
-FRAMES_DIR=${1:-/root/.cache/adp-demo/frames}
+FRAMES_DIR=${1:-$HOME/.cache/adp-demo/frames}
 OUT_GIF=${2:-docs/demo/delivery.gif}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT

@@ -44,12 +44,15 @@ jobs:
         run: bash scripts/smoke-test.sh $IMAGE:sha-${GITHUB_SHA::7}
       - name: push to GHCR
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
           docker push $IMAGE:sha-${GITHUB_SHA::7}
 
   # Runs only after every check passed. One bump at a time: two quick pushes would race on the same newTag line.
-  # The commit author is the repository owner on purpose (all commits of this repo are under his name, ADR 0003).
+  # The commit author is the repository owner on purpose (all commits of this repo use one identity, ADR 0003).
   bump:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest

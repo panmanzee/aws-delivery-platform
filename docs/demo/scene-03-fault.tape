@@ -1,4 +1,4 @@
-Output "/root/.cache/adp-demo/frames/03-fault.mp4"
+Output "__CACHE__/frames/03-fault.mp4"
 Set Shell "bash"
 Set FontSize 17
 Set FontFamily "DejaVu Sans Mono"
@@ -11,14 +11,14 @@ Set TypingSpeed 15ms
 Hide
 Type "export PATH=$HOME/.local/bin:$PATH PS1='$ '"
 Enter
-Type "cd /root/.cache/adp-demo/git-work"
+Type "cd __CACHE__/git-work"
 Enter
 Type "clear"
 Enter
 Sleep 300ms
 Show
 
-Type "git apply /root/.cache/adp-demo/fault.patch && git diff -U2 k8s/base/deployment.yaml"
+Type "git apply __CACHE__/fault.patch && git diff -U2 k8s/base/deployment.yaml"
 Enter
 Wait+Screen@15s /FAULT_ERROR_PERCENT/
 Sleep 800ms

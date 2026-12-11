@@ -1,3 +1,5 @@
+import logging
+import math
 import os
 import random
 import time
@@ -5,6 +7,23 @@ import time
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+
+log = logging.getLogger("uvicorn.error")
+
+
+def parse_fault_percent(raw: str) -> float:
+    """FAULT_ERROR_PERCENT as 0..100. An invalid value means no faults, not a crashing request."""
+    try:
+        value = float(raw)
+    except ValueError:
+        value = math.nan
+    if math.isnan(value):
+        log.warning("invalid FAULT_ERROR_PERCENT=%r, using 0", raw)
+        return 0.0
+    return min(max(value, 0.0), 100.0)
+
+
+FAULT_ERROR_PERCENT = parse_fault_percent(os.getenv("FAULT_ERROR_PERCENT", "0"))
 
 app = FastAPI(title="delivery-api")
 
@@ -45,7 +64,7 @@ def healthz():
 
 @app.get("/")
 def root():
-    if random.random() * 100 < float(os.getenv("FAULT_ERROR_PERCENT", "0")):
+    if random.random() * 100 < FAULT_ERROR_PERCENT:
         return JSONResponse({"error": "injected fault"}, status_code=500)
     return {"service": "delivery-api", "version": "0.1.0"}
 

@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 from prometheus_client import REGISTRY
 
+from app import main as app_main
 from app.main import app
 
 client = TestClient(app)
@@ -20,9 +21,24 @@ def test_metrics_counts_requests():
 
 
 def test_fault_injection(monkeypatch):
-    monkeypatch.setenv("FAULT_ERROR_PERCENT", "100")
+    monkeypatch.setattr(app_main, "FAULT_ERROR_PERCENT", 100.0)
     assert client.get("/").status_code == 500
     assert client.get("/healthz").status_code == 200
+
+
+def test_fault_percent_parsing(caplog):
+    assert app_main.parse_fault_percent("0") == 0.0
+    assert app_main.parse_fault_percent("50") == 50.0
+    assert app_main.parse_fault_percent("250") == 100.0
+    assert app_main.parse_fault_percent("-5") == 0.0
+    assert not caplog.records
+
+
+def test_fault_percent_invalid_is_zero_with_warning(caplog):
+    for raw in ("abc", "", "nan"):
+        caplog.clear()
+        assert app_main.parse_fault_percent(raw) == 0.0
+        assert "invalid FAULT_ERROR_PERCENT" in caplog.text
 
 
 def sample(name, **labels):

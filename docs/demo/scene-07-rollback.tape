@@ -1,4 +1,4 @@
-Output "/root/.cache/adp-demo/frames/07-rollback.mp4"
+Output "__CACHE__/frames/07-rollback.mp4"
 Set Shell "bash"
 Set FontSize 17
 Set FontFamily "DejaVu Sans Mono"
@@ -11,7 +11,7 @@ Set TypingSpeed 15ms
 Hide
 Type "export PATH=$HOME/.local/bin:$PATH PS1='$ '"
 Enter
-Type "cd /root/.cache/adp-demo/git-work"
+Type "cd __CACHE__/git-work"
 Enter
 Type "clear"
 Enter

@@ -28,8 +28,10 @@ jobs:
       - id: ecr
         uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
       - name: build and push
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
-          IMG=${{ steps.ecr.outputs.registry }}/$ECR_REPO:sha-${GITHUB_SHA::7}
+          IMG=$REGISTRY/$ECR_REPO:sha-${GITHUB_SHA::7}
           docker build -t $IMG .
           docker push $IMG
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
@@ -45,14 +47,18 @@ jobs:
       - name: terraform plan (infra/envs/aws)
         if: vars.AWS_PLAN_ROLE_ARN != '' && vars.TF_STATE_BUCKET != '' && vars.BUDGET_EMAIL != ''
         working-directory: infra/envs/aws
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          BUDGET_EMAIL: ${{ vars.BUDGET_EMAIL }}
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
           terraform init -input=false \
-            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="bucket=$TF_STATE_BUCKET" \
             -backend-config="key=envs/aws/terraform.tfstate" \
             -backend-config="region=$AWS_REGION" \
             -backend-config="dynamodb_table=adp-tf-lock"
-          terraform plan -input=false -lock=false -var "budget_email=${{ vars.BUDGET_EMAIL }}" \
-            -var "image=${{ steps.ecr.outputs.registry }}/$ECR_REPO:sha-${GITHUB_SHA::7}"
+          terraform plan -input=false -lock=false -var "budget_email=$BUDGET_EMAIL" \
+            -var "image=$REGISTRY/$ECR_REPO:sha-${GITHUB_SHA::7}"
       - name: plan skipped
         if: vars.AWS_PLAN_ROLE_ARN == '' || vars.TF_STATE_BUCKET == '' || vars.BUDGET_EMAIL == ''
         run: echo "terraform plan skipped, set AWS_PLAN_ROLE_ARN, TF_STATE_BUCKET and BUDGET_EMAIL (see docs/REAL-AWS.md)"

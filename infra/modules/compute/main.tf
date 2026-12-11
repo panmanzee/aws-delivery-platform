@@ -262,6 +262,26 @@ resource "aws_lb_listener" "https" {
   }
 }
 
+# /metrics is for the in-cluster Prometheus scrape only: the public ALB answers 404 instead of forwarding it.
+resource "aws_lb_listener_rule" "block_metrics" {
+  count        = var.create_alb ? 1 : 0
+  listener_arn = local.https ? aws_lb_listener.https[0].arn : aws_lb_listener.http[0].arn
+  priority     = 1
+  action {
+    type = "fixed-response"
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "Not Found"
+      status_code  = "404"
+    }
+  }
+  condition {
+    path_pattern {
+      values = ["/metrics"]
+    }
+  }
+}
+
 output "instance_ids" { value = aws_instance.app[*].id }
 output "app_sg_id" { value = aws_security_group.app.id }
 output "alb_dns" { value = var.create_alb ? aws_lb.this[0].dns_name : null }

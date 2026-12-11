@@ -1,4 +1,4 @@
-Output "/root/.cache/adp-demo/frames/04-firing.mp4"
+Output "__CACHE__/frames/04-firing.mp4"
 Set Shell "bash"
 Set FontSize 17
 Set FontFamily "DejaVu Sans Mono"

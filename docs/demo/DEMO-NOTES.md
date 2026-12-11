@@ -7,12 +7,12 @@ Recorded on **2026-12-10** inside WSL2 Ubuntu (`Linux 6.6.87.2-microsoft-standar
 - `docs/demo/delivery.gif`: `1200x800`, `39.8 s` (the 42.2 s recording played at 1.06x, every frame kept), `2,157,317` bytes (`2.1 MiB`); `docs/demo/delivery.mp4` has the same frames (`1.9 MB`), `max_colors=192`, infinite loop (`-loop 0`).
 - `docs/demo/record-demo.sh`: end-to-end runner orchestrating VHS terminal scenes, Playwright UI captures, and Prometheus polling.
 - `docs/demo/scene-01-baseline.tape`, `scene-03-fault.tape`, `scene-04-firing.tape`, `scene-07-rollback.tape`, `scene-08-recovered.tape`: VHS terminal recordings against live `kubectl`, `git`, and `scripts/drill-snapshot.sh`.
-- `docs/demo/capture-ui.mjs`: headless Chromium capture script over `kubectl port-forward` (reads Argo CD admin password from `/root/.cache/adp-demo/argocd-pw`, never logged or displayed).
+- `docs/demo/capture-ui.mjs`: headless Chromium capture script over `kubectl port-forward` (reads Argo CD admin password from the file named by `ARGOCD_PW_FILE`, default `$HOME/.cache/adp-demo/argocd-pw`, never logged or displayed).
 - `docs/demo/build-gif.sh`: normalizes terminal MP4s and UI PNGs to `1200x800` and encodes the final GIF via 2-pass `palettegen`/`paletteuse`.
 
 ## Prerequisites for a re-run
 
-`vhs`, `ffmpeg`, Node 22 and Playwright with Chromium. The capture script loads Playwright from `PW_MODULE_PATH` and Chromium from `CHROME_PATH` (defaults point at the cache used for this recording); install with `npm i playwright && npx playwright install chromium` and set both variables.
+`vhs`, `ffmpeg`, Node 22 and Playwright with Chromium. The capture script loads Playwright from `PW_MODULE_PATH` and Chromium from `CHROME_PATH` (defaults point at the cache used for this recording); install with `npm i playwright && npx playwright install chromium` and set both variables. `record-demo.sh` keeps its working files in `$HOME/.cache/adp-demo` (override with `ADP_DEMO_CACHE`); the tapes use a `__CACHE__` placeholder that the script fills in.
 
 ## Exact Commands Run
 
@@ -23,8 +23,8 @@ bash scripts/kind-argocd.sh && bash scripts/kind-monitoring.sh
 # 2. Live drill recording + GIF build
 bash docs/demo/record-demo.sh
 # Final Argo CD post-recovery screenshot & GIF stitch after port-forward refresh:
-node docs/demo/capture-ui.mjs argocd /root/.cache/adp-demo/frames/10-argocd-ok.png
-bash docs/demo/build-gif.sh /root/.cache/adp-demo/frames docs/demo/delivery.gif
+node docs/demo/capture-ui.mjs argocd "$HOME/.cache/adp-demo/frames/10-argocd-ok.png"
+bash docs/demo/build-gif.sh "$HOME/.cache/adp-demo/frames" docs/demo/delivery.gif
 
 # 3. Teardown
 kind delete cluster --name adp

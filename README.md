@@ -26,7 +26,7 @@ flowchart LR
   prom --> graf[Grafana dashboard]
   prom -->|AvailabilityFastBurn| page[alert]
   ci --> iac[Trivy config + shellcheck]
-  ci --> ls[LocalStack: terraform apply<br/>VPC 2 AZ, EC2, IAM, OIDC, S3 state + lock]
+  ci --> ls[LocalStack: terraform apply<br/>VPC 2 AZ, EC2, IAM, OIDC, S3 state + lock<br/>ALB, ECR*]
   ci -. manual .-> deploy[deploy.yml OIDC to AWS<br/>never run]
 ```
 `*` ALB and ECR need LocalStack Pro or real AWS; they are behind `pro_services` (off).
@@ -34,7 +34,7 @@ flowchart LR
 ## Layout
 | Path | What |
 |---|---|
-| `app/` | FastAPI app: `/healthz`, `/metrics` (request counter + latency histogram, labelled by route template; unhandled exceptions count as 5xx) |
+| `app/` | FastAPI app: `/healthz`, `/metrics` (answered with 404 by the public ALB; request counter + latency histogram, labelled by route template; unhandled exceptions count as 5xx) |
 | `tests/` | pytest |
 | `Dockerfile` | multi-stage, python 3.12 slim, runs as uid 10001 |
 | `infra/bootstrap` | S3 state bucket (versioned, encrypted, public access blocked) + DynamoDB lock table |
@@ -88,7 +88,7 @@ Output of real runs in [`docs/evidence/`](docs/evidence). The files written by t
 | image build + smoke | `docker-build.txt`, `smoke.txt` | user 10001, `/healthz` ok, counter in `/metrics` (`scripts/smoke-test.sh`, also run in CI) |
 | Trivy, first scan | `trivy-before-fix.txt` | 3 HIGH in starlette 0.41.3 (via fastapi 0.115) + openssl HIGHs |
 | Trivy, after fix | `trivy.txt` | 0 HIGH/CRITICAL (fastapi 0.165.1, `apt-get upgrade` in image). The scan runs with `--exit-code 1`, so a finding fails `verify-all.sh` |
-| promtool | `promtool.txt` | 6 test groups pass, 4 rules valid |
+| promtool | `promtool.txt` | `promtool check rules`: 4 rules valid (the unit tests in `slo_test.yml` run via `promtool test rules` in CI; this file does not show them) |
 | IaC scan, shellcheck | `iac-scan.txt`, `shellcheck.txt` | Trivy config on `infra/` and `k8s/`: 0 HIGH/CRITICAL (accepted findings carry a reason inline). shellcheck clean |
 | terraform fmt / validate | `tf-fmt.txt`, `tf-validate.txt` | ok for bootstrap, `envs/localstack` and `envs/aws` (written by `verify-all.sh`) |
 | bootstrap apply | `bootstrap-apply.txt` | 5 added (bucket, versioning, SSE, public block, lock table) |

@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 /**
  * Capture headless Chromium screenshots of Argo CD, Grafana, or Prometheus via port-forward.
- * Reads Argo CD admin password from ARGOCD_PASSWORD_FILE (default /root/.cache/adp-demo/argocd-pw)
+ * Reads Argo CD admin password from ARGOCD_PW_FILE (default $HOME/.cache/adp-demo/argocd-pw)
  * or ARGOCD_PASSWORD env var. Never logs credentials.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const pwPath = process.env.PW_MODULE_PATH || "/root/.cache/adp-demo/pw/node_modules/playwright";
+const cacheDir = path.join(os.homedir(), ".cache");
+const pwPath =
+  process.env.PW_MODULE_PATH || path.join(cacheDir, "adp-demo/pw/node_modules/playwright");
 const { chromium } = require(pwPath);
 
 const mode = process.argv[2];
@@ -23,7 +26,7 @@ if (!mode || !outPath) {
 
 const chromePath =
   process.env.CHROME_PATH ||
-  "/root/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome";
+  path.join(cacheDir, "ms-playwright/chromium-1255/chrome-linux64/chrome");
 
 async function main() {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
@@ -47,7 +50,7 @@ async function main() {
 
     if (mode === "argocd") {
       const baseUrl = customUrl || "https://127.0.0.1:8443";
-      const pwFile = process.env.ARGOCD_PASSWORD_FILE || "/root/.cache/adp-demo/argocd-pw";
+      const pwFile = process.env.ARGOCD_PW_FILE || path.join(cacheDir, "adp-demo/argocd-pw");
       const password =
         process.env.ARGOCD_PASSWORD ||
         fs.readFileSync(pwFile, "utf8").trim();

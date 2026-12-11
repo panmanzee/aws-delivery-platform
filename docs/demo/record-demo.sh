@@ -5,10 +5,20 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 export PATH="$HOME/.local/node/bin:$HOME/.local/bin:$PATH"
-CACHE=/root/.cache/adp-demo
+CACHE=${ADP_DEMO_CACHE:-$HOME/.cache/adp-demo}
 FRAMES="$CACHE/frames"
 LOG="$CACHE/drill-run.log"
 mkdir -p "$FRAMES" "$CACHE/pw"
+export ARGOCD_PW_FILE="$CACHE/argocd-pw"
+
+# The tapes contain __CACHE__ in place of the cache directory; fill it in before handing the tape to vhs.
+run_tape() {
+  local tape
+  tape=$(mktemp --suffix=.tape)
+  sed "s#__CACHE__#$CACHE#g" "$1" > "$tape"
+  VHS_NO_SANDBOX=1 vhs "$tape"
+  rm -f "$tape"
+}
 
 # Ensure cluster is up (per docs/WALKTHROUGH.md)
 docker start adp-control-plane >/dev/null 2>&1 || true
@@ -130,7 +140,7 @@ start_pfs
 echo "=== START $(date -u +%FT%TZ)" | tee -a "$LOG"
 
 # 1. Baseline terminal + Argo CD UI
-VHS_NO_SANDBOX=1 vhs docs/demo/scene-01-baseline.tape
+run_tape docs/demo/scene-01-baseline.tape
 node docs/demo/capture-ui.mjs argocd "$FRAMES/02-argocd-healthy.png"
 
 # Point Argo CD Application to our local smart-HTTP git mirror for the drill
@@ -140,7 +150,7 @@ kubectl -n argocd annotate app delivery-api argocd.argoproj.io/refresh=hard --ov
 sleep 3
 
 # 2. Fault injection via Git + Argo CD sync
-VHS_NO_SANDBOX=1 vhs docs/demo/scene-03-fault.tape
+run_tape docs/demo/scene-03-fault.tape
 echo "=== FAULT_SYNCED $(date -u +%FT%TZ)" | tee -a "$LOG"
 
 # 3. Poll Prometheus until AvailabilityFastBurn fires
@@ -166,12 +176,12 @@ done
 # Give Grafana 15s more to show a clear elevated plateau on the graph
 sleep 15
 start_pfs
-VHS_NO_SANDBOX=1 vhs docs/demo/scene-04-firing.tape
+run_tape docs/demo/scene-04-firing.tape
 node docs/demo/capture-ui.mjs grafana "$FRAMES/05-grafana-firing.png"
 node docs/demo/capture-ui.mjs prometheus "$FRAMES/06-prom-firing.png"
 
 # 4. Rollback via git revert + Argo CD sync
-VHS_NO_SANDBOX=1 vhs docs/demo/scene-07-rollback.tape
+run_tape docs/demo/scene-07-rollback.tape
 echo "=== ROLLBACK_SYNCED $(date -u +%FT%TZ)" | tee -a "$LOG"
 
 # 5. Poll Prometheus until AvailabilityFastBurn clears
@@ -193,7 +203,7 @@ done
 # Wait 15s for Grafana to reflect the resolved drop, then capture final scenes
 sleep 15
 start_pfs
-VHS_NO_SANDBOX=1 vhs docs/demo/scene-08-recovered.tape
+run_tape docs/demo/scene-08-recovered.tape
 node docs/demo/capture-ui.mjs grafana "$FRAMES/09-grafana-ok.png"
 node docs/demo/capture-ui.mjs argocd "$FRAMES/10-argocd-ok.png"
 
