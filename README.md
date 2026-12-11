@@ -1,5 +1,9 @@
 # aws-delivery-platform
 
+![Demo: kind + Argo CD Synced/Healthy, 50% fault drill, AvailabilityFastBurn alert, rollback, and recovery](docs/demo/delivery.gif)
+
+*Live kind + Argo CD + Prometheus/Grafana drill: GitOps sync, 50% fault injection, `AvailabilityFastBurn` firing, `git revert` rollback, and recovery ([MP4](docs/demo/delivery.mp4), [how it was recorded](docs/demo/DEMO-NOTES.md)).*
+
 [![ci](https://github.com/panmanzee/aws-delivery-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/panmanzee/aws-delivery-platform/actions/workflows/ci.yml)
 
 A small API delivered the way a production team would: tested, scanned container, Terraform for the AWS network and compute, a GitHub Actions pipeline, and Prometheus SLO alerts with a runbook.
