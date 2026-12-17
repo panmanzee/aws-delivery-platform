@@ -48,12 +48,17 @@ def sample(name, **labels):
 def test_unhandled_exception_counts_as_5xx():
     @app.get("/_boom")
     def boom():
-        raise RuntimeError("boom")
+        raise RuntimeError("secret internal stack details")
 
     before = sample("http_requests_total", path="/_boom", code="500")
     crashing = TestClient(app, raise_server_exceptions=False)
-    assert crashing.get("/_boom").status_code == 500
+    r = crashing.get("/_boom")
+    assert r.status_code == 500
     assert sample("http_requests_total", path="/_boom", code="500") == before + 1
+    # OWASP A05/A09: never leak internal exception text to callers
+    assert "secret internal stack details" not in r.text
+    assert r.json()["error"] == "internal server error"
+    assert "request_id" in r.json()
 
 
 def test_unknown_paths_share_one_label():
@@ -62,3 +67,41 @@ def test_unknown_paths_share_one_label():
         assert client.get(f"/random-{i}").status_code == 404
     assert sample("http_requests_total", path="unmatched", code="404") == before + 5
     assert 'path="/random-0"' not in client.get("/metrics").text
+
+
+def test_security_headers_present():
+    r = client.get("/")
+    assert r.status_code == 200
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["x-frame-options"] == "DENY"
+    assert r.headers["referrer-policy"] == "no-referrer"
+    assert "default-src 'none'" in r.headers["content-security-policy"]
+    assert r.headers["cache-control"] == "no-store"
+    assert "x-request-id" in r.headers
+
+
+def test_openapi_docs_disabled_by_default():
+    assert client.get("/docs").status_code == 404
+    assert client.get("/redoc").status_code == 404
+    assert client.get("/openapi.json").status_code == 404
+
+
+def test_request_id_sanitization_blocks_log_injection():
+    assert app_main.sanitize_request_id("req-123.ok") == "req-123.ok"
+    malicious = "abc\r\nFAKE_LOG_ENTRY"
+    sanitized = app_main.sanitize_request_id(malicious)
+    assert sanitized != malicious
+    assert "\r" not in sanitized and "\n" not in sanitized
+
+
+def test_rate_limiter_enforces_429_and_exempts_healthz(monkeypatch):
+    strict_limiter = app_main.TokenBucketLimiter(rps=1.0, burst=2.0)
+    monkeypatch.setattr(app_main, "RATE_LIMITER", strict_limiter)
+    assert client.get("/").status_code == 200
+    assert client.get("/").status_code == 200
+    limited = client.get("/")
+    assert limited.status_code == 429
+    assert limited.headers["retry-after"] == "1"
+    # Probes and Prometheus scrapes must remain exempt
+    assert client.get("/healthz").status_code == 200
+    assert client.get("/metrics").status_code == 200
