@@ -103,6 +103,7 @@ Output of real runs in [`docs/evidence/`](docs/evidence). The files written by t
 CI (GitHub Actions, `ci.yml`) runs the same checks, sharing the scripts for the smoke test, IaC scan and shellcheck, and runs the LocalStack apply as a service container; see the Actions tab.
 
 ## Read next
+- [`docs/enterprise/EXECUTIVE-BRIEF.md`](docs/enterprise/EXECUTIVE-BRIEF.md): plain-English executive overview & real-company delivery plan (start here for non-technical reviewers)
 - [`docs/enterprise/PRD.md`](docs/enterprise/PRD.md), [`docs/enterprise/DESIGN.md`](docs/enterprise/DESIGN.md), and [`docs/enterprise/SOP-INCIDENT-AND-SECURITY.md`](docs/enterprise/SOP-INCIDENT-AND-SECURITY.md): enterprise requirements, architecture, and security/incident SOPs
 - [`docs/security/owasp-top10.md`](docs/security/owasp-top10.md): OWASP Top 10 (2021) security assessment & control matrix
 - [`docs/LEARN.md`](docs/LEARN.md): the concepts in plain words, mapped to SAA-C03 and to files
