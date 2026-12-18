@@ -45,6 +45,9 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyigno
 echo "== static IaC scan (trivy config)"
 bash scripts/iac-scan.sh 2>&1 | tee "$EV/iac-scan.txt"
 
+echo "== shift-left security scan (bandit + pip-audit + trivy secret)"
+bash scripts/security-scan.sh 2>&1 | tee "$EV/security-scan.txt"
+
 echo "== shellcheck"
 bash scripts/shellcheck.sh 2>&1 | tee "$EV/shellcheck.txt"
 

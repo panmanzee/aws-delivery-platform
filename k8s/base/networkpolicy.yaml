@@ -1,0 +1,59 @@
+# Zero-trust pod-level firewall for delivery-api (OWASP A01 + A10 SSRF defense-in-depth).
+# Note: default kindnet CNI does not enforce NetworkPolicies; enforce in production EKS (VPC CNI/Cilium)
+# or a kind cluster booted with Cilium/Calico.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: delivery-api-default-deny
+  labels:
+    app: delivery-api
+spec:
+  podSelector:
+    matchLabels:
+      app: delivery-api
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: delivery-api-allow-traffic
+  labels:
+    app: delivery-api
+spec:
+  podSelector:
+    matchLabels:
+      app: delivery-api
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Allow Prometheus scraping and approved in-cluster callers on app port 8080 only
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+        - podSelector:
+            matchLabels:
+              app: prometheus
+        - podSelector:
+            matchLabels:
+              app: loadgen
+        - podSelector:
+            matchLabels:
+              role: ingress-client
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    # Allow DNS resolution only; block all arbitrary outbound connections (prevents SSRF / C2 egress)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
