@@ -3,4 +3,4 @@ resources:
   - networkpolicy.yaml
 images:
   - name: ghcr.io/panmanzee/aws-delivery-platform
-    newTag: sha-5b89916
+    newTag: sha-32822f4
