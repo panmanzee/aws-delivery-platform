@@ -16,8 +16,14 @@ for _ in $(seq 1 20); do
 done
 [ "$ok" = 1 ] || { echo "smoke test: /healthz never answered" >&2; docker logs "$NAME" >&2; exit 1; }
 curl -sf "localhost:$PORT/" >/dev/null
+headers=$(curl -sI "localhost:$PORT/")
+echo "$headers" | grep -qi '^x-content-type-options: nosniff' || { echo "smoke test: missing X-Content-Type-Options" >&2; exit 1; }
+echo "$headers" | grep -qi '^x-frame-options: DENY' || { echo "smoke test: missing X-Frame-Options" >&2; exit 1; }
+echo "$headers" | grep -qi '^content-security-policy:' || { echo "smoke test: missing CSP" >&2; exit 1; }
+docs_code=$(curl -s -o /dev/null -w '%{http_code}' "localhost:$PORT/docs")
+[ "$docs_code" = "404" ] || { echo "smoke test: /docs returned $docs_code, expected 404" >&2; exit 1; }
 curl -sf "localhost:$PORT/healthz"; echo
 curl -sf "localhost:$PORT/metrics" | grep -E '^http_requests_total'
 user=$(docker inspect "$NAME" --format '{{.Config.User}}')
 [ "$user" = "10001" ] || { echo "smoke test: container runs as '$user', expected 10001" >&2; exit 1; }
-echo "user=$user"
+echo "user=$user security_headers=ok docs_disabled=404"

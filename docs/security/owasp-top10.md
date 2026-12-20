@@ -1,0 +1,26 @@
+# OWASP Top 10 (2021) Security Assessment & Control Matrix
+
+| Field | Value |
+| --- | --- |
+| Target System | `delivery-api` & AWS Delivery Platform CI/CD |
+| Assessment Date | 2026-12-17 |
+| Scope | FastAPI application (`app/`), Container (`Dockerfile`), Kubernetes (`k8s/`), Terraform (`infra/`), CI/CD (`.github/workflows/`) |
+
+## Summary Matrix
+
+| OWASP Category | Applicability | Status | Implemented Controls | Verification |
+| --- | --- | --- | --- | --- |
+| **A01: Broken Access Control** | High | Mitigated | Public ALB blocks `/metrics` (404); K8s `NetworkPolicy` (`k8s/base/networkpolicy.yaml`) enforces default-deny ingress/egress; AWS Security Groups restrict port `8080` strictly to ALB; IAM roles scoped to single ECR repo; CI workflow top-level `permissions: {contents: read}`. | `k8s/base/networkpolicy.yaml`, `scripts/iac-scan.sh`, `infra/modules/compute/` |
+| **A02: Cryptographic Failures** | High | Mitigated | Optional HTTPS/TLS termination on ALB ([ADR 0007](../adr/0007-https-on-the-alb.md)); S3 Terraform state encrypted with SSE + public access blocked; EC2 root EBS volumes encrypted; CSPRNG (`secrets.randbelow`) used in `app/main.py` (no weak PRNG). | `infra/bootstrap/main.tf`, `infra/modules/compute/`, `bandit` SAST |
+| **A03: Injection** | Medium | Mitigated | No SQL/shell/template execution on user input; `X-Request-ID` strictly validated against `^[A-Za-z0-9._-]{1,64}$` to prevent CRLF log/header injection; structured JSON logging; `bandit` SAST runs in CI on `app/`. | `tests/test_app.py` (`test_request_id_sanitization_blocks_log_injection`), `scripts/security-scan.sh` |
+| **A04: Insecure Design** | High | Mitigated | Per-client in-memory `TokenBucketLimiter` mitigates request floods (`429 Too Many Requests` + `Retry-After`) while exempting `/healthz` and `/metrics`; bounded metric label cardinality (`route_label` uses route templates, never raw URLs) prevents Prometheus OOM DoS; bounded limiter bucket table (`4096` cap). | `tests/test_app.py` (`test_rate_limiter_enforces_429_and_exempts_healthz`, `test_unknown_paths_share_one_label`) |
+| **A05: Security Misconfiguration** | High | Mitigated | OpenAPI/Swagger (`/docs`, `/redoc`, `/openapi.json`) disabled by default; defensive HTTP headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store`); generic 500 error JSON (no stack trace leaks); non-root container (`uid 10001`), `readOnlyRootFilesystem: true`, `drop: [ALL]`, `seccompProfile: RuntimeDefault`; IMDSv2 required on EC2; `trivy config` IaC scan in CI. | `tests/test_app.py`, `scripts/smoke-test.sh`, `scripts/iac-scan.sh` |
+| **A06: Vulnerable & Outdated Components** | High | Mitigated | All runtime and dev Python dependencies pinned (`==`); `pip-audit` SCA checks `requirements.txt` in CI; `trivy image` fails CI on any fixable `HIGH`/`CRITICAL` OS or library CVE; base Docker image pinned by SHA256 digest with `apt-get upgrade`. | `scripts/security-scan.sh`, `ci.yml` (`trivy scan`) |
+| **A07: Identification & Authentication Failures** | Medium | Mitigated | API is a stateless public health/status service with no user accounts; CI-to-AWS authentication uses short-lived GitHub OIDC tokens scoped to `environment:prod` ([ADR 0005](../adr/0005-oidc-instead-of-access-keys.md)) instead of static IAM access keys; `trivy fs --scanners secret` blocks committed credentials. | `infra/modules/github-oidc/`, `scripts/security-scan.sh` |
+| **A08: Software & Data Integrity Failures** | High | Mitigated | All GitHub Actions pinned to 40-char commit SHAs; base Docker images pinned by SHA256 digest; SPDX SBOM generated on every image build; SLSA Build Provenance Attestation attached on GHCR push (`actions/attest-build-provenance`); `bump` job gated on all 8 CI/security checks; `kind` and Argo CD install manifests checksum-verified. | `.github/workflows/ci.yml`, `scripts/kind-argocd.sh` |
+| **A09: Security Logging & Monitoring Failures** | High | Mitigated | Structured JSON logs for rate-limit blocks and unhandled exceptions with correlated `X-Request-ID`; Prometheus `http_security_events_total{event=...}` counter alongside `http_requests_total` and latency histograms; multi-window SLO burn-rate alerts tested via `promtool` and proven in live incident drills. | `app/main.py`, `monitoring/rules/slo.yml`, `docs/postmortem-2026-12-05.md` |
+| **A10: Server-Side Request Forgery (SSRF)** | Low (N/A in app, defended in infra) | Mitigated | `delivery-api` performs zero outbound HTTP/network requests; defense-in-depth enforced via Kubernetes `NetworkPolicy` (egress restricted strictly to DNS port 53) and AWS compute Security Group egress restrictions + EC2 IMDSv2 hop enforcement. | `k8s/base/networkpolicy.yaml`, `infra/modules/compute/` |
+
+## Honest Scope Notes
+- **In-memory rate limiter**: `TokenBucketLimiter` protects each pod instance independently without adding Redis. In multi-replica production on AWS, pair it with AWS WAF rate-based rules at the ALB edge.
+- **Kubernetes `NetworkPolicy` enforcement**: Default `kindnet` CNI in `kind` accepts `NetworkPolicy` objects without enforcing packet drops. Enforcement occurs in production EKS (VPC CNI Network Policy / Cilium) or a `kind` cluster configured with Calico/Cilium.

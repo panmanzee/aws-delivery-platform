@@ -1,9 +1,5 @@
 # aws-delivery-platform
 
-![Demo: kind + Argo CD Synced/Healthy, 50% fault drill, AvailabilityFastBurn alert, rollback, and recovery](docs/demo/delivery.gif)
-
-*Live kind + Argo CD + Prometheus/Grafana drill: GitOps sync, 50% fault injection, `AvailabilityFastBurn` firing, `git revert` rollback, and recovery ([MP4](docs/demo/delivery.mp4), [how it was recorded](docs/demo/DEMO-NOTES.md)).*
-
 [![ci](https://github.com/panmanzee/aws-delivery-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/panmanzee/aws-delivery-platform/actions/workflows/ci.yml)
 
 A small API delivered the way a production team would: tested, scanned container, Terraform for the AWS network and compute, a GitHub Actions pipeline, and Prometheus SLO alerts with a runbook.
@@ -103,10 +99,13 @@ Output of real runs in [`docs/evidence/`](docs/evidence). The files written by t
 CI (GitHub Actions, `ci.yml`) runs the same checks, sharing the scripts for the smoke test, IaC scan and shellcheck, and runs the LocalStack apply as a service container; see the Actions tab.
 
 ## Read next
+- [`docs/enterprise/EXECUTIVE-BRIEF.md`](docs/enterprise/EXECUTIVE-BRIEF.md): executive summary and delivery overview
+- [`docs/enterprise/PRD.md`](docs/enterprise/PRD.md), [`docs/enterprise/DESIGN.md`](docs/enterprise/DESIGN.md), and [`docs/enterprise/SOP-INCIDENT-AND-SECURITY.md`](docs/enterprise/SOP-INCIDENT-AND-SECURITY.md): requirements, architecture design, and security/incident runbooks
+- [`docs/security/owasp-top10.md`](docs/security/owasp-top10.md): OWASP Top 10 (2021) security assessment & control matrix
 - [`docs/LEARN.md`](docs/LEARN.md): the concepts in plain words, mapped to SAA-C03 and to files
 - [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md): run it yourself with the real expected output
 - [`docs/postmortem-2026-12-05.md`](docs/postmortem-2026-12-05.md) and [`docs/incident-drill.md`](docs/incident-drill.md): the drill
-- [`docs/adr/`](docs/adr): 7 short decision records (LocalStack, GHCR vs ECR, GitOps, NAT vs endpoints, OIDC, SLO alerting, HTTPS)
+- [`docs/adr/`](docs/adr): 8 short decision records (LocalStack, GHCR vs ECR, GitOps, NAT vs endpoints, OIDC, SLO alerting, HTTPS, DevSecOps gates)
 - [`docs/REAL-AWS.md`](docs/REAL-AWS.md): steps, budget alarm and teardown for real AWS (not run)
 - [`docs/cost.md`](docs/cost.md)
 
