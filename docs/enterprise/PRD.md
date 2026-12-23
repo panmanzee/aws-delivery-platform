@@ -37,7 +37,7 @@ Teams shipping web APIs frequently face three operational failure modes: manual 
 
 ## 5. Scope Boundaries
 - **In Scope**: FastAPI service hardening, automated CI/CD & DevSecOps gates, LocalStack Terraform execution, real-AWS Terraform validation, KIND + Argo CD GitOps deployment, Prometheus/Grafana monitoring, incident drills, ADRs, and operational SOPs.
-- **Out of Scope (Current Phase)**: Paid real-AWS production apply (requires funded AWS account; validated via `terraform validate`), external WAF/CDN integration, and multi-cluster service mesh.
+- **Out of Scope (Current Phase)**: Production-grade real-AWS operation (the environment was applied once as a one-day demo and destroyed; no long-running deployment), external WAF/CDN integration, and multi-cluster service mesh.
 
 ## 6. Success Metrics (KPIs)
 - **CI Gate Coverage**: 100% of pushes to `main` gated by lint, unit tests, SAST, SCA, secret scan, IaC scan, container CVE scan, smoke test, and LocalStack apply.

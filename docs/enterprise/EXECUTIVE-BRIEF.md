@@ -4,7 +4,7 @@
 | --- | --- |
 | Summary | Automated, security-gated software delivery platform for `delivery-api` covering CI/CD, OWASP Top 10 controls, supply chain provenance, Infrastructure as Code, GitOps, and SLO-based incident response. |
 | Created | 2026-12-17 |
-| Status | Implemented (LocalStack & KIND Verified) |
+| Status | Implemented (LocalStack, KIND and a one-day real-AWS run verified) |
 | Owner | Pongpanot Sribenjaluk |
 | Repository | [panmanzee/aws-delivery-platform](https://github.com/panmanzee/aws-delivery-platform) |
 
@@ -27,4 +27,4 @@ Manual deployments introduce configuration drift, undetected security vulnerabil
 
 ## Environment & Scope Status
 - **Verified in Execution:** Application test suite, OWASP Top 10 runtime controls, Bandit SAST, `pip-audit` SCA, Trivy container/IaC/secret scans with SARIF Code Scanning, SPDX SBOM generation, SLSA build provenance workflow, KIND + Argo CD GitOps reconciliation, Prometheus/Grafana SLO alerting, and rollback drill.
-- **Emulated / Pending Cloud Account:** AWS Terraform modules (VPC, subnets, EC2, IAM, OIDC, S3 state, DynamoDB lock) are applied and verified against LocalStack 3.8; real-AWS modules (`infra/envs/aws`, ECR, ALB) pass `terraform validate` and await a funded AWS account for live execution.
+- **Emulated and real-AWS:** AWS Terraform modules (VPC, subnets, EC2, IAM, OIDC, S3 state, DynamoDB lock) are applied and verified against LocalStack 3.8; the real-AWS environment (`infra/envs/aws`: VPC, NAT, ALB, 2 EC2, IAM, OIDC roles, ECR repo, budget) was applied once in `ap-southeast-7` on 2026-12-23 (42 resources, targets healthy, `/healthz` 200) and destroyed the same day. HTTPS and VPC-endpoint egress remain validate-only.

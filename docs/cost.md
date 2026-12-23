@@ -1,6 +1,6 @@
-# Cost note (real AWS, ap-southeast-1, on-demand, rough, prices as of 2026-12)
+# Cost note (real AWS, on-demand, rough)
 
-Nothing here runs on real AWS. Numbers are approximate list prices for planning a short demo. Check the AWS pricing calculator before use.
+The prices below are `ap-southeast-1` (Singapore) list prices from 2026-12. The demo ran in `ap-southeast-7` (Bangkok), whose prices were **not checked**, so treat the numbers as a planning reference only. The real cost of the demo is not measured yet: check Billing > Bills and put the figure here.
 
 | Part | In code | Approx. cost if left running |
 |---|---|---|
@@ -15,7 +15,7 @@ Nothing here runs on real AWS. Numbers are approximate list prices for planning 
 | CloudWatch logs | not yet | set retention, default never expires |
 
 ## Keeping it near zero
-- Practise on LocalStack (this repo). Real AWS only for a short demo.
+- Practise on LocalStack (this repo). Real AWS only for a short demo (done once, 2026-12-23, destroyed the same day).
 - Before any real run: AWS Budgets alarm at 1 USD, one region only.
 - Keep NAT off until the demo. Private instances need some outbound path (see [ADR 0004](adr/0004-nat-vs-vpc-endpoints.md)): NAT for a one-day demo (about 1.4 USD per day), VPC endpoints only if the image is in ECR.
 - `infra/envs/aws` creates a 5 USD monthly budget with email alerts at 50% (actual) and 100% (forecast).

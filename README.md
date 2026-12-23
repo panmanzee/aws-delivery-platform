@@ -8,7 +8,7 @@ A small API delivered the way a production team would: tested, scanned container
 
 *Incident drill on kind (2026-12-06): a release injects 50% errors on `/` (`FAULT_ERROR_PERCENT`), the 5m error ratio peaks near 50%, `AvailabilityFastBurn` goes pending, then firing; after `git revert` the ratio falls and the alert clears. Raw polls: [`docs/evidence/drill-rerun.txt`](docs/evidence/drill-rerun.txt).*
 
-The project has no AWS account, so the Terraform runs against **LocalStack** (community 3.8). The repo states which parts are real and which are emulated. Design decisions are in [`docs/adr/`](docs/adr).
+The Terraform was practised on **LocalStack** (community 3.8) and then applied once on **real AWS** (Bangkok, `ap-southeast-7`, 2026-12-23): 42 resources, both targets healthy, `/healthz` answered 200 through the ALB, then destroyed the same day. The repo states which parts are real and which are emulated. Design decisions are in [`docs/adr/`](docs/adr).
 
 ```mermaid
 flowchart LR
@@ -68,15 +68,16 @@ Needs a running docker (the script does not start one), terraform >= 1.6, python
 | VPC, subnets, IGW, routes, SG, EC2 | emulated: LocalStack stores them; no packets flow, SGs do not filter, EC2 does not boot the user_data |
 | IAM role, OIDC provider | emulated: created, but LocalStack does not enforce IAM by default |
 | S3 backend + DynamoDB lock | emulated but behaves like the real thing (state is stored and locked) |
-| ECR, ALB, HTTPS listener, NAT, VPC endpoints, budget alarm, `infra/envs/aws` | written, not applied (LocalStack Pro or real AWS); `terraform validate` only. Never run on real AWS, so the boot path (egress, ECR login) is reviewed, not proven |
-| OIDC deploy workflow | written, never run (no AWS account) |
+| `infra/envs/aws` on real AWS (VPC, NAT, ALB, 2 x EC2, security groups, IAM, budget, ECR repo, OIDC roles) | real: applied once in `ap-southeast-7` (42 added), both targets `healthy`, `/healthz` 200 via the ALB, `/metrics` blocked with 404, destroyed the same day. Evidence: `docs/evidence/aws-*.txt` |
+| HTTPS listener, VPC endpoints (`egress_mode = endpoints`) | written, `terraform validate` only, never applied |
+| OIDC roles | created on real AWS by the apply above; the `deploy.yml` workflow was not run |
 | Registry | real: image pushed to GHCR by CI, public, pulled by kind without login |
 | k8s + Argo CD | real: kind cluster on WSL, Argo CD 2.13 synced `k8s/base` from this GitHub repo (Synced/Healthy, 2/2 pods) |
 | Prometheus, Grafana, SLO alert | real: scraping the live pods in kind, rules loaded from `monitoring/rules/slo.yml` |
 | Incident drill | real: fault released through Git, alert fired, rollback through Git, alert cleared |
 
 ## Evidence
-Output of real runs in [`docs/evidence/`](docs/evidence). The files written by the scripts (`verify-all.sh` logs the whole run to `verify-all.txt`) are unedited `tee` output; `trivy-before-fix.txt`, `drill*.txt` and `verify-all-fail.txt` were captured from the separate runs they describe. Run on WSL Ubuntu (docker, terraform, LocalStack 3.8) on 2026-12-06.
+Output of real runs in [`docs/evidence/`](docs/evidence). The files written by the scripts (`verify-all.sh` logs the whole run to `verify-all.txt`) are unedited `tee` output; `trivy-before-fix.txt`, `drill*.txt` and `verify-all-fail.txt` were captured from the separate runs they describe. Run on WSL Ubuntu (docker, terraform, LocalStack 3.8) on 2026-12-06. The real-AWS files `aws-plan.txt`, `aws-apply-health.txt` and `aws-teardown-check.txt` are pasted from the PowerShell session of 2026-12-23 (budget email replaced by a placeholder); they are not screenshots and not script output.
 
 | Check | File | Result |
 |---|---|---|
@@ -106,11 +107,13 @@ CI (GitHub Actions, `ci.yml`) runs the same checks, sharing the scripts for the 
 - [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md): run it yourself with the real expected output
 - [`docs/postmortem-2026-12-05.md`](docs/postmortem-2026-12-05.md) and [`docs/incident-drill.md`](docs/incident-drill.md): the drill
 - [`docs/adr/`](docs/adr): 8 short decision records (LocalStack, GHCR vs ECR, GitOps, NAT vs endpoints, OIDC, SLO alerting, HTTPS, DevSecOps gates)
-- [`docs/REAL-AWS.md`](docs/REAL-AWS.md): steps, budget alarm and teardown for real AWS (not run)
+- [`docs/REAL-AWS.md`](docs/REAL-AWS.md): steps, budget alarm and teardown for real AWS (run once, 2026-12-23)
 - [`docs/cost.md`](docs/cost.md)
 
 ## Not done yet
-- A short real-AWS demo of `infra/envs/aws`. It is written and validated, but needs an AWS account with credit.
-- ECR and ALB are written but only applied on real AWS or LocalStack Pro.
+- The `deploy.yml` OIDC workflow has not been run (needs the repo variables and the `prod` environment).
+- ECR was created on real AWS but no image was pushed to it; the demo pulled the image from GHCR.
+- The real cost of the demo is not measured yet (Billing data lags about a day).
+- HTTPS and `egress_mode = endpoints` are validated only.
 - Slow-burn alert (6 h window) and Alertmanager routing.
 - Argo CD polls Git every 3 minutes (no webhook), so a release takes about 4 minutes to reach the pods.

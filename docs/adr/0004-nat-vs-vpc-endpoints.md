@@ -5,7 +5,7 @@ Status: accepted
 ## Context
 The EC2 instances sit in private subnets (no public IP, nothing from the internet can reach them). At boot, `user_data` must install Docker (package repository) and pull the image. Without any outbound path it fails silently, and the ALB target stays unhealthy. The original code had `enable_nat = false` and no endpoints, so it could never work on real AWS.
 
-## Options and cost (ap-southeast-1 list prices, checked 2026-12; verify before use)
+## Options and cost (ap-southeast-1 list prices, checked 2026-12; Bangkok `ap-southeast-7` not checked, verify before use)
 | Option | Reaches | Cost |
 |---|---|---|
 | NAT gateway | whole internet (GHCR, package mirrors) | 0.059 USD/h x 730 h, about 43 USD/month, plus 0.059 USD per GB processed. One per AZ for full resilience. |

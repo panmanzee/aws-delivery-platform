@@ -1,4 +1,4 @@
-# Real AWS environment. Never applied in this project (no AWS account); validated in CI and verify-all.
+# Real AWS environment. Applied once on 2026-12-23 in ap-southeast-7 (Bangkok) and destroyed the same day; see docs/evidence/aws-*.txt.
 # Read docs/REAL-AWS.md and docs/adr/0004-nat-vs-vpc-endpoints.md before using it.
 terraform {
   required_version = ">= 1.6"
@@ -8,7 +8,7 @@ terraform {
   backend "s3" {}
 }
 
-variable "region" { default = "ap-southeast-1" }
+variable "region" { default = "ap-southeast-7" }
 variable "budget_email" {
   description = "Email for the monthly cost budget alerts"
   type        = string
