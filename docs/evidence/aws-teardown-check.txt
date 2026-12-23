@@ -1,0 +1,9 @@
+# After terraform destroy, ap-southeast-7 (Bangkok), pasted from the PowerShell session on 2026-12-23
+PS> aws ec2 describe-nat-gateways --filter Name=state,Values=available,pending
+{ "NatGateways": [] }
+PS> aws elbv2 describe-load-balancers
+{ "LoadBalancers": [] }
+PS> aws ec2 describe-instances --filters Name=instance-state-name,Values=running,pending
+{ "Reservations": [] }
+PS> aws ec2 describe-addresses
+{ "Addresses": [] }

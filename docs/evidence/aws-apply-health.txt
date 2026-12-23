@@ -1,0 +1,72 @@
+alb_dns = "adp-alb-905169228.ap-southeast-7.elb.amazonaws.com"
+deploy_role_arn = "arn:aws:iam::735236055258:role/adp-github-deploy"
+ecr_repository_url = "735236055258.dkr.ecr.ap-southeast-7.amazonaws.com/delivery-api"
+instance_ids = [
+  "i-0a8397a217b8d4f37",
+  "i-0cf6dca1acb6163f3",
+]
+plan_role_arn = "arn:aws:iam::735236055258:role/adp-github-deploy-plan"
+target_group_arn = "arn:aws:elasticloadbalancing:ap-southeast-7:735236055258:targetgroup/adp-tg/001afae413f8bc9d"
+vpc_id = "vpc-0f27ea2cc0b0167b3"
+PS C:\Users\kowpa\aws-delivery-platform\infra\envs\aws> aws elbv2 describe-target-health --target-group-arn (terraform output -raw target_group_arn)
+{
+    "TargetHealthDescriptions": [
+        {
+            "Target": {
+                "Id": "i-0cf6dca1acb6163f3",
+                "Port": 8080
+            },
+            "HealthCheckPort": "8080",
+            "TargetHealth": {
+                "State": "healthy"
+            },
+            "AdministrativeOverride": {
+                "State": "no_override",
+                "Reason": "AdministrativeOverride.NoOverride",
+                "Description": "No override is currently active on target"
+            }
+        },
+        {
+            "Target": {
+                "Id": "i-0a8397a217b8d4f37",
+                "Port": 8080
+            },
+            "HealthCheckPort": "8080",
+            "TargetHealth": {
+                "State": "healthy"
+            },
+            "AdministrativeOverride": {
+                "State": "no_override",
+                "Reason": "AdministrativeOverride.NoOverride",
+                "Description": "No override is currently active on target"
+            }
+        }
+    ]
+}
+
+PS C:\Users\kowpa\aws-delivery-platform\infra\envs\aws> curl.exe -i http://$(terraform output -raw alb_dns)/healthz
+HTTP/1.1 200 OK
+Date: Wed, 23 Dec 2026 12:29:08 GMT
+Content-Type: application/json
+Content-Length: 15
+Connection: keep-alive
+server: uvicorn
+x-content-type-options: nosniff
+x-frame-options: DENY
+referrer-policy: no-referrer
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+permissions-policy: geolocation=(), microphone=(), camera=()
+cache-control: no-store
+x-request-id: e5937146c426482d80889f5bbdf9dafb
+
+{"status":"ok"}
+PS C:\Users\kowpa\aws-delivery-platform\infra\envs\aws> curl.exe -i http://$(terraform output -raw alb_dns)/metrics
+HTTP/1.1 404 Not Found
+Server: awselb/2.0
+Date: Wed, 23 Dec 2026 12:29:10 GMT
+Content-Type: text/plain; charset=utf-8
+Content-Length: 9
+Connection: keep-alive
+
+Not Found
+PS C:\Users\kowpa\aws-delivery-platform\infra\envs\aws>
