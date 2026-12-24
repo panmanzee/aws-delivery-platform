@@ -113,7 +113,7 @@ CI (GitHub Actions, `ci.yml`) runs the same checks, sharing the scripts for the 
 ## Not done yet
 - The `deploy.yml` OIDC workflow has not been run (needs the repo variables and the `prod` environment).
 - ECR was created on real AWS but no image was pushed to it; the demo pulled the image from GHCR.
-- The real cost of the demo is not measured yet (Billing data lags about a day).
+- Measured cost of the one-day real AWS demo: 0.19 USD month-to-date in Billing (see `docs/cost.md`); the per-service breakdown was not checked.
 - HTTPS and `egress_mode = endpoints` are validated only.
 - Slow-burn alert (6 h window) and Alertmanager routing.
 - Argo CD polls Git every 3 minutes (no webhook), so a release takes about 4 minutes to reach the pods.

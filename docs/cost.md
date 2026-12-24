@@ -1,6 +1,6 @@
 # Cost note (real AWS, on-demand, rough)
 
-The prices below are `ap-southeast-1` (Singapore) list prices from 2026-12. The demo ran in `ap-southeast-7` (Bangkok), whose prices were **not checked**, so treat the numbers as a planning reference only. The real cost of the demo is not measured yet: check Billing > Bills and put the figure here.
+The prices below are `ap-southeast-1` (Singapore) list prices from 2026-12. The demo ran in `ap-southeast-7` (Bangkok), whose prices were **not checked**, so treat the numbers as a planning reference only. **Measured:** AWS Billing home showed a month-to-date cost of **0.19 USD** for December 2026 (screenshot, 2026-12-25). That covers the one-day demo of 2026-12-23 (42 resources, NAT egress, destroyed the same day) and nothing else; November was 0.00 USD. The forecast field said "Data unavailable". The figure was still moving when read, and I did not check the per-service breakdown, so treat it as a lower bound for a one-day run, not a price list.
 
 | Part | In code | Approx. cost if left running |
 |---|---|---|

@@ -1,6 +1,6 @@
 # How to run this on real AWS (done once: 2026-12-23, Bangkok)
 
-This was run once on real AWS in `ap-southeast-7` (Bangkok) on 2026-12-23: 42 resources applied, both targets `healthy`, `/healthz` returned 200 through the ALB, then destroyed the same day (`docs/evidence/aws-*.txt`). Use it only with an AWS account where you accept a small bill. Prices quoted here are `ap-southeast-1` list prices (checked 2026-12); Bangkok prices were not checked, and the real cost of the run is not measured yet. Check the AWS pricing calculator first. Decisions behind this page: `docs/adr/`.
+This was run once on real AWS in `ap-southeast-7` (Bangkok) on 2026-12-23: 42 resources applied, both targets `healthy`, `/healthz` returned 200 through the ALB, then destroyed the same day (`docs/evidence/aws-*.txt`). Use it only with an AWS account where you accept a small bill. Prices quoted here are `ap-southeast-1` list prices (checked 2026-12); Bangkok prices were not checked, and the measured cost of the run was 0.19 USD month-to-date (see `docs/cost.md`). Check the AWS pricing calculator first. Decisions behind this page: `docs/adr/`.
 
 ## 0. Before anything else: protect the wallet
 
